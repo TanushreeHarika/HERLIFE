@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
@@ -33,8 +34,7 @@ export function WelcomePage() {
 
   const handleGuestMode = () => {
     setGuest();
-    const onboarded = localStorage.getItem('herlife_onboarded') === 'true';
-    navigate(onboarded ? '/app' : '/onboarding');
+    navigate('/onboarding');
   };
 
   return (

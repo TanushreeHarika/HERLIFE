@@ -29,6 +29,8 @@ dist-ssr
 .env.local
 .env.*.local
 
-# Python virtual environment
-venv/
-
+# HERLIFE local test and generated files
+dev-dist/
+supabase/.temp/
+dashboard-preview.png
+dashboard-mobile-preview.png

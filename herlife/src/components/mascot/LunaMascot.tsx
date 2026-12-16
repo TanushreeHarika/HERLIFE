@@ -1,12 +1,14 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { LunaExpression } from '@/types/common';
 import lunaSvg from '@/assets/mascot/luna.svg';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface LunaProps {
   expression?: LunaExpression;
   size?: number | string;
   className?: string;
   showSparkles?: boolean;
+  blink?: boolean;
 }
 
 const expressionVariants = {
@@ -63,8 +65,9 @@ const sparkleVariants = {
   },
 };
 
-export function LunaMascot({ expression = 'idle', size = 160, className = '', showSparkles = false }: LunaProps) {
-  const isCelebrating = expression === 'celebrate' || expression === 'bounce';
+export function LunaMascot({ expression = 'idle', size = 160, className = '', showSparkles = false, blink = false }: LunaProps) {
+  const reducedMotion = useReducedMotion();
+  const isCelebrating = !reducedMotion && (expression === 'celebrate' || expression === 'bounce');
 
   return (
     <div className={`relative inline-block ${className}`} style={{ width: size, height: size }}>
@@ -80,8 +83,10 @@ export function LunaMascot({ expression = 'idle', size = 160, className = '', sh
       {/* Luna body */}
       <motion.div
         variants={expressionVariants}
-        animate={expression}
+        animate={reducedMotion ? undefined : expression}
+        whileHover={reducedMotion ? undefined : { scale: 1.04, rotate: -2 }}
         style={{ width: '100%', height: '100%' }}
+        className="relative"
       >
         <img
           src={lunaSvg}
@@ -89,11 +94,17 @@ export function LunaMascot({ expression = 'idle', size = 160, className = '', sh
           style={{ width: '100%', height: '100%', objectFit: 'contain' }}
           draggable={false}
         />
+        {blink && !reducedMotion && (
+          <>
+            <span aria-hidden="true" className="luna-blink luna-blink-left" />
+            <span aria-hidden="true" className="luna-blink luna-blink-right" />
+          </>
+        )}
       </motion.div>
 
       {/* Celebration sparkles */}
       <AnimatePresence>
-        {(showSparkles || isCelebrating) && (
+        {((showSparkles && !reducedMotion) || isCelebrating) && (
           <>
             {[
               { x: -24, y: -16, delay: 0, color: '#F070A8', size: 8 },

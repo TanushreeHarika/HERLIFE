@@ -99,6 +99,25 @@ export interface MenstrualCycle {
   created_at: string;
 }
 
+export type CycleRegularity = 'regular' | 'irregular' | 'unknown';
+
+export interface MenstrualProfile {
+  user_id: string;
+  usual_cycle_length?: number | null;
+  usual_period_length: number;
+  cycle_regularity: CycleRegularity;
+  pain_experience?: 'yes' | 'no' | 'sometimes';
+  pain_severity?: number | null;
+  pain_locations: string[];
+  pain_other?: string;
+  symptoms: string[];
+  symptoms_other?: string;
+  period_reminders_enabled: boolean;
+  push_enabled: boolean;
+  reminder_time: string;
+  updated_at: string;
+}
+
 export interface CyclePrediction {
   id: string;
   user_id: string;
@@ -106,6 +125,7 @@ export interface CyclePrediction {
   predicted_end: string;
   predicted_fertile_start?: string;
   predicted_fertile_end?: string;
+  predicted_ovulation?: string;
   confidence: number; // 0-1
   calculated_at: string;
 }
