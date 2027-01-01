@@ -1,0 +1,7 @@
+# Keep local credentials out of Git while allowing setup templates.
+.env
+.env.*
+!.env.example
+
+# Supabase CLI project links and temporary state
+supabase/.temp/
