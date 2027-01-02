@@ -11,7 +11,11 @@ vi.mock('@/features/authentication/services/profileService', () => profileServic
 vi.mock('@/services/supabase/client', () => ({ supabase: supabaseMock }));
 vi.mock('@/services/storage/guestStore', () => ({ guestDB: {} }));
 
-import { saveMenstrualProfile } from './periodTracking';
+import {
+  loadPeriodTracker,
+  saveActualCycle,
+  saveMenstrualProfile,
+} from './periodTracking';
 
 const values = {
   usual_cycle_length: 28,
@@ -31,6 +35,21 @@ function makeQuery(data: unknown) {
     maybeSingle: vi.fn().mockResolvedValue({ data, error: null }),
     insert: vi.fn().mockResolvedValue({ error: null }),
     update: vi.fn(() => query),
+  };
+  return query;
+}
+
+function makePeriodQuery(data: unknown) {
+  const query: any = {
+    select: vi.fn(() => query),
+    eq: vi.fn(() => query),
+    order: vi.fn(() => query),
+    limit: vi.fn(() => query),
+    update: vi.fn(() => query),
+    upsert: vi.fn(() => query),
+    single: vi.fn().mockResolvedValue({ data, error: null }),
+    then: (resolve: (value: unknown) => unknown) =>
+      Promise.resolve({ data, error: null }).then(resolve),
   };
   return query;
 }
@@ -68,5 +87,73 @@ describe('saveMenstrualProfile', () => {
       'profile unavailable',
     );
     expect(supabaseMock.from).not.toHaveBeenCalled();
+  });
+});
+
+describe('period_logs database mapping', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    profileServiceMock.getAuthenticatedProfileId.mockResolvedValue(profileId);
+  });
+
+  it('reads log_date and maps database intensity columns to PeriodLog', async () => {
+    const profileQuery = makeQuery(null);
+    const logQuery = makePeriodQuery([{
+      id: 'period-1',
+      user_id: profileId,
+      log_date: '2026-01-12',
+      flow_intensity: 'medium',
+      pain_intensity: 3,
+      symptoms: ['cramps'],
+      energy_level: 4,
+      notes: 'note',
+      created_at: '2026-01-12T00:00:00.000Z',
+    }]);
+    supabaseMock.from.mockImplementation((table: string) =>
+      table === 'menstrual_profiles' ? profileQuery : logQuery);
+
+    const snapshot = await loadPeriodTracker({ id: authId } as any, false);
+
+    expect(logQuery.order).toHaveBeenCalledWith('log_date', { ascending: true });
+    expect(snapshot.logs[0]).toMatchObject({
+      log_date: '2026-01-12',
+      flow_intensity: 'medium',
+      pain_intensity: 3,
+    });
+    expect(snapshot.cycles[0].start_date).toBe('2026-01-12');
+  });
+
+  it('upserts only production period_logs columns with log_date conflict', async () => {
+    const query = makePeriodQuery({
+      id: 'period-1',
+      user_id: profileId,
+      log_date: '2026-01-12',
+      flow_intensity: 'light',
+      pain_intensity: 2,
+      symptoms: [],
+      created_at: '2026-01-12T00:00:00.000Z',
+    });
+    supabaseMock.from.mockReturnValue(query);
+
+    const profile = { cycle_regularity: 'unknown' } as any;
+    await saveActualCycle({ id: authId } as any, false, profile, [], {
+      startDate: '2026-01-12',
+      flow: 'light',
+      pain: 2,
+      symptoms: [],
+    });
+
+    expect(query.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      user_id: profileId,
+      log_date: '2026-01-12',
+      flow_intensity: 'light',
+      pain_intensity: 2,
+    }), { onConflict: 'user_id,log_date' });
+    const payload = query.upsert.mock.calls[0][0];
+    expect(payload).not.toHaveProperty('start_date');
+    expect(payload).not.toHaveProperty('end_date');
+    expect(payload).not.toHaveProperty('period_length');
+    expect(payload).not.toHaveProperty('flow_level');
+    expect(payload).not.toHaveProperty('pain_level');
   });
 });

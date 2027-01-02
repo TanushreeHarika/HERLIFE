@@ -61,9 +61,9 @@ function mapPeriodLog(row: any): PeriodLog {
   return {
     id: row.id,
     user_id: row.user_id,
-    log_date: row.start_date,
-    flow_intensity: row.flow_level ?? undefined,
-    pain_intensity: row.pain_level ?? undefined,
+    log_date: row.log_date,
+    flow_intensity: row.flow_intensity ?? undefined,
+    pain_intensity: row.pain_intensity ?? undefined,
     symptoms: row.symptoms ?? [],
     energy_level: row.energy_level ?? undefined,
     notes: row.notes ?? undefined,
@@ -76,32 +76,25 @@ function deriveCycles(
   regularity: MenstrualProfile['cycle_regularity'] = 'unknown',
 ): MenstrualCycle[] {
   const sorted = [...rows].sort((a, b) =>
-    a.start_date.localeCompare(b.start_date),
+    a.log_date.localeCompare(b.log_date),
   );
 
   return sorted.map((row, index) => {
     const next = sorted[index + 1];
 
     const cycleLength = next
-      ? daysBetweenCycleDates(row.start_date, next.start_date)
+      ? daysBetweenCycleDates(row.log_date, next.log_date)
       : undefined;
-
-    const calculatedDuration = row.end_date
-      ? daysBetweenCycleDates(row.start_date, row.end_date) + 1
-      : undefined;
-
-    const periodDuration = row.period_length ?? calculatedDuration;
 
     return {
       id: row.id,
       user_id: row.user_id,
-      start_date: row.start_date,
-      end_date: row.end_date ?? undefined,
+      start_date: row.log_date,
       cycle_length:
         cycleLength && cycleLength >= 10 && cycleLength <= 90
           ? cycleLength
           : undefined,
-      period_duration: periodDuration,
+      period_duration: undefined,
       regularity,
       created_at: row.created_at,
     };
@@ -196,7 +189,7 @@ export async function loadPeriodTracker(
       .from('period_logs')
       .select('*')
       .eq('user_id', userId)
-      .order('start_date', { ascending: true }),
+      .order('log_date', { ascending: true }),
 
     supabase
       .from('notifications')
@@ -429,11 +422,9 @@ export async function saveActualCycle(
 
   const payload = {
     user_id: userId,
-    start_date: input.startDate,
-    end_date: endDate ?? null,
-    period_length: duration ?? null,
-    flow_level: input.flow ?? null,
-    pain_level: input.pain ?? null,
+    log_date: input.startDate,
+    flow_intensity: input.flow ?? null,
+    pain_intensity: input.pain ?? null,
     symptoms: input.symptoms,
     energy_level: input.energy ?? null,
     notes: input.notes ?? null,
@@ -457,7 +448,7 @@ export async function saveActualCycle(
     const { data, error } = await supabase
       .from('period_logs')
       .upsert(payload, {
-        onConflict: 'user_id,start_date',
+        onConflict: 'user_id,log_date',
       })
       .select('*')
       .single();
@@ -475,9 +466,7 @@ export async function saveActualCycle(
           .map(item => ({
             id: item.id,
             user_id: item.user_id,
-            start_date: item.start_date,
-            end_date: item.end_date ?? null,
-            period_length: item.period_duration ?? null,
+            log_date: item.start_date,
             created_at: item.created_at,
           })),
         savedRow,
