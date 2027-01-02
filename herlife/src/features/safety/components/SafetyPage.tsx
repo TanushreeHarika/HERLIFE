@@ -10,6 +10,7 @@ import { GlassModal } from '@/components/glass/GlassModal';
 import { GlassBottomSheet } from '@/components/glass/GlassBottomSheet';
 import { GlassInput } from '@/components/glass/GlassInput';
 import { LunaMascot } from '@/components/mascot/LunaMascot';
+import { SafetyHeatmap } from '@/components/safety/SafetyHeatmap';
 import type { EmergencyContact, SafetyJourney } from '@/types/common';
 
 // ─── Sample contacts ──────────────────────────────────────────────────────────
@@ -352,144 +353,207 @@ export function SafetyPage() {
     setContacts(prev => [...prev, { ...c, id: crypto.randomUUID(), user_id: 'u1', created_at: new Date().toISOString() }]);
   };
 
-  const featureCards = [
+  const handleShareLocation = useCallback((coords?: { lat: number; lng: number }) => {
+    const locationUrl = coords
+      ? `https://maps.google.com/?q=${coords.lat},${coords.lng}`
+      : 'https://maps.google.com';
+    const message = coords
+      ? `Here is my current location via HERLIFE: ${locationUrl}`
+      : 'I am sharing my location check-in via HERLIFE.';
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      navigator.share({ title: 'HERLIFE — My Location', text: message, url: locationUrl }).catch(() => {
+        // User cancelled or share sheet unavailable
+      });
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(message).catch(() => {
+        // Clipboard unavailable
+      });
+    }
+  }, []);
+
+  const primaryFeatureCards = [
     { icon: <Navigation size={22} className="text-deep-rose" />, label: 'Start Journey', desc: 'Track your route with timed check-ins', onClick: () => setJourneyOpen(true) },
-    { icon: <MapPin size={22} className="text-deep-rose" />, label: 'Share Location', desc: 'Share live location with trusted contacts', onClick: () => {} },
+    { icon: <MapPin size={22} className="text-deep-rose" />, label: 'Share Location', desc: 'Share live location with trusted contacts', onClick: () => handleShareLocation() },
+  ];
+
+  const secondaryFeatureCards = [
     { icon: <Users size={22} className="text-deep-rose" />, label: 'My Contacts', desc: `${contacts.length} emergency contact${contacts.length !== 1 ? 's' : ''}`, onClick: () => setContactsOpen(true) },
     { icon: <Phone size={22} className="text-deep-rose" />, label: 'Emergency Numbers', desc: 'Quick access to helplines', onClick: () => {} },
   ];
 
   return (
     <div className="min-h-dvh bg-petal-white">
-      <div className="pt-20 pb-6 px-4 max-w-xl mx-auto flex flex-col gap-5">
+      <div className="pt-20 pb-8 px-4 sm:px-6 lg:px-8 max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex flex-col gap-5 lg:gap-6">
 
-        {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-          <GlassCard padding="p-5" variant="dark" className="relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-40 h-40 opacity-10 blur-2xl rounded-full bg-vivid-peony pointer-events-none" />
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="w-14 h-14 rounded-2xl bg-deep-wine/60 border border-petal-blush/20 flex items-center justify-center flex-shrink-0">
-                <Shield size={28} className="text-pale-pink" />
+        {/* Top Row: Header + SOS (side-by-side on MacBook/desktop, stacked on phone) */}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-stretch">
+          {/* Header */}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="lg:col-span-7">
+            <GlassCard padding="p-5 lg:p-6" variant="dark" className="relative overflow-hidden h-full flex items-center">
+              <div className="absolute top-0 right-0 w-40 h-40 opacity-10 blur-2xl rounded-full bg-vivid-peony pointer-events-none" />
+              <div className="flex items-center gap-4 relative z-10">
+                <div className="w-14 h-14 rounded-2xl bg-deep-wine/60 border border-petal-blush/20 flex items-center justify-center flex-shrink-0">
+                  <Shield size={28} className="text-pale-pink" />
+                </div>
+                <div>
+                  <h1 className="font-heading font-700 text-xl lg:text-2xl text-petal-white">Personal Safety</h1>
+                  <p className="font-body text-sm text-blush-mist/80 mt-0.5">
+                    Your safety companion, always ready.
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="font-heading font-700 text-xl text-petal-white">Personal Safety</h1>
-                <p className="font-body text-sm text-blush-mist/80 mt-0.5">
-                  Your safety companion, always ready.
+            </GlassCard>
+          </motion.div>
+
+          {/* SOS Button + Disclaimer */}
+          <div className="flex flex-col gap-3 lg:col-span-5 lg:justify-center">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }}>
+              <button
+                onClick={() => setSOSOpen(true)}
+                className="btn-emergency w-full py-5 text-lg font-heading font-700 tracking-wide rounded-card"
+                aria-label="Emergency SOS"
+              >
+                🚨 SOS — Emergency Help
+              </button>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.12 }}>
+              <div className="p-3 rounded-card-sm glass-card border-emergency/20">
+                <p className="font-body text-[11px] text-muted-mauve leading-relaxed text-center">
+                  For life-threatening emergencies call <strong>112</strong> (India) · <strong>999</strong> (UK) · <strong>911</strong> (US) first. HERLIFE cannot guarantee delivery of messages.
                 </p>
               </div>
-            </div>
-          </GlassCard>
-        </motion.div>
+            </motion.div>
+          </div>
+        </div>
 
-        {/* SOS Button — prominent */}
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }}>
-          <button
-            onClick={() => setSOSOpen(true)}
-            className="btn-emergency w-full py-5 text-lg font-heading font-700 tracking-wide rounded-card"
-            aria-label="Emergency SOS"
+        {/* Main responsive workspace: stacked order on phone, 2-col with sticky Satellite map on MacBook */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 lg:items-start">
+          {/* Primary feature grid: Start Journey & Share Location */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.16 }}
+            className="lg:col-span-5 lg:col-start-1 lg:row-start-1"
           >
-            🚨 SOS — Emergency Help
-          </button>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.12 }}>
-          <div className="p-3 rounded-card-sm glass-card border-emergency/20">
-            <p className="font-body text-[11px] text-muted-mauve leading-relaxed text-center">
-              For life-threatening emergencies call <strong>112</strong> (India) · <strong>999</strong> (UK) · <strong>911</strong> (US) first. HERLIFE cannot guarantee delivery of messages.
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Feature grid */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }}>
-          <div className="grid grid-cols-2 gap-3">
-            {featureCards.map((card, i) => (
-              <motion.div key={card.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }}>
-                <GlassCard padding="p-4" hover onClick={card.onClick} className="h-full flex flex-col gap-2">
-                  <div className="w-10 h-10 rounded-xl bg-petal-blush flex items-center justify-center">
-                    {card.icon}
-                  </div>
-                  <p className="font-heading font-600 text-sm text-dark-peony leading-tight">{card.label}</p>
-                  <p className="font-body text-xs text-muted-mauve leading-relaxed">{card.desc}</p>
-                </GlassCard>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* Map placeholder — requires Google Maps API key */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24 }}>
-          <GlassCard padding="p-0" className="overflow-hidden">
-            <div className="h-44 bg-gradient-to-br from-petal-blush to-blush-mist flex flex-col items-center justify-center gap-2 relative">
-              <div className="absolute inset-0 opacity-10" style={{
-                backgroundImage: 'radial-gradient(circle, #780830 1px, transparent 1px)',
-                backgroundSize: '24px 24px'
-              }} />
-              <MapPin size={28} className="text-deep-rose relative z-10" />
-              <p className="font-body text-sm text-muted-mauve relative z-10 text-center px-6">
-                Map view requires a Google Maps API key.<br />Add <code className="text-xs bg-petal-blush/60 px-1 py-0.5 rounded">VITE_GOOGLE_MAPS_KEY</code> in your <code className="text-xs">.env</code> file.
-              </p>
-            </div>
-            <div className="p-4 flex items-center justify-between border-t border-petal-blush/30">
-              <span className="font-body text-xs text-muted-mauve">Map & route comparison</span>
-              <span className="font-body text-xs text-muted-mauve">Requires API key →</span>
-            </div>
-          </GlassCard>
-        </motion.div>
-
-        {/* Contacts quick view */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28 }}>
-          <GlassCard padding="p-5">
-            <div className="flex items-center justify-between mb-3">
-              <p className="font-heading font-600 text-sm text-dark-peony">Emergency Contacts</p>
-              <button onClick={() => setContactsOpen(true)} className="text-xs font-body text-vivid-peony font-semibold">Manage →</button>
-            </div>
-            {contacts.length === 0 ? (
-              <div className="text-center py-4">
-                <p className="font-body text-sm text-muted-mauve">No contacts yet.</p>
-                <GlassButton variant="secondary" size="sm" leftIcon={<Plus size={14} />}
-                  onClick={() => setContactsOpen(true)} className="mt-2">Add contact</GlassButton>
-              </div>
-            ) : (
-              <div className="flex gap-3">
-                {contacts.map(c => (
-                  <div key={c.id} className="flex flex-col items-center gap-1.5">
-                    <div className="w-11 h-11 rounded-full gradient-peony flex items-center justify-center text-white font-heading font-700 shadow-soft">
-                      {c.name.charAt(0)}
+            <div className="grid grid-cols-2 gap-3">
+              {primaryFeatureCards.map((card, i) => (
+                <motion.div key={card.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }}>
+                  <GlassCard padding="p-4" hover onClick={card.onClick} className="h-full flex flex-col gap-2">
+                    <div className="w-10 h-10 rounded-xl bg-petal-blush flex items-center justify-center">
+                      {card.icon}
                     </div>
-                    <span className="font-body text-xs text-dark-peony font-medium">{c.name}</span>
-                    {c.is_primary && <span className="text-[10px] text-vivid-peony font-body">Primary</span>}
-                  </div>
-                ))}
-                <button onClick={() => setContactsOpen(true)}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer">
-                  <div className="w-11 h-11 rounded-full border-2 border-dashed border-petal-blush/60 flex items-center justify-center hover:bg-petal-blush/30 transition-colors">
-                    <Plus size={18} className="text-muted-mauve" />
-                  </div>
-                  <span className="font-body text-xs text-muted-mauve">Add</span>
-                </button>
-              </div>
-            )}
-          </GlassCard>
-        </motion.div>
+                    <p className="font-heading font-600 text-sm text-dark-peony leading-tight">{card.label}</p>
+                    <p className="font-body text-xs text-muted-mauve leading-relaxed">{card.desc}</p>
+                  </GlassCard>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
 
-        {/* Safety tips */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32 }}>
-          <GlassCard padding="p-4">
-            <p className="font-heading font-600 text-sm text-dark-peony mb-3">Quick safety tips</p>
-            {[
-              'Share your journey with a trusted person before travelling alone at night.',
-              'Keep your phone charged when going out.',
-              'Trust your instincts — if something feels wrong, it\'s okay to leave.',
-              'Know the location of the nearest police station or public space.',
-            ].map((tip, i) => (
-              <div key={i} className="flex gap-2.5 py-2 border-b border-petal-blush/20 last:border-0">
-                <span className="text-sm flex-shrink-0 mt-0.5">🌸</span>
-                <p className="font-body text-xs text-muted-mauve leading-relaxed">{tip}</p>
+          {/* Live Area Safety Heatmap (right sticky column on MacBook, right below Start Journey / Share Location on phone) */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-4 lg:sticky lg:top-24"
+          >
+            <SafetyHeatmap
+              onShareLocation={handleShareLocation}
+              onTriggerSOS={() => setSOSOpen(true)}
+            />
+          </motion.div>
+
+          {/* Secondary feature grid: My Contacts & Emergency Numbers */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.24 }}
+            className="lg:col-span-5 lg:col-start-1 lg:row-start-2"
+          >
+            <div className="grid grid-cols-2 gap-3">
+              {secondaryFeatureCards.map((card, i) => (
+                <motion.div key={card.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 + i * 0.06 }}>
+                  <GlassCard padding="p-4" hover onClick={card.onClick} className="h-full flex flex-col gap-2">
+                    <div className="w-10 h-10 rounded-xl bg-petal-blush flex items-center justify-center">
+                      {card.icon}
+                    </div>
+                    <p className="font-heading font-600 text-sm text-dark-peony leading-tight">{card.label}</p>
+                    <p className="font-body text-xs text-muted-mauve leading-relaxed">{card.desc}</p>
+                  </GlassCard>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Contacts quick view */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28 }}
+            className="lg:col-span-5 lg:col-start-1 lg:row-start-3"
+          >
+            <GlassCard padding="p-5">
+              <div className="flex items-center justify-between mb-3">
+                <p className="font-heading font-600 text-sm text-dark-peony">Emergency Contacts</p>
+                <button onClick={() => setContactsOpen(true)} className="text-xs font-body text-vivid-peony font-semibold">Manage →</button>
               </div>
-            ))}
-          </GlassCard>
-        </motion.div>
+              {contacts.length === 0 ? (
+                <div className="text-center py-4">
+                  <p className="font-body text-sm text-muted-mauve">No contacts yet.</p>
+                  <GlassButton variant="secondary" size="sm" leftIcon={<Plus size={14} />}
+                    onClick={() => setContactsOpen(true)} className="mt-2">Add contact</GlassButton>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-3">
+                  {contacts.map(c => (
+                    <div key={c.id} className="flex flex-col items-center gap-1.5">
+                      <div className="w-11 h-11 rounded-full gradient-peony flex items-center justify-center text-white font-heading font-700 shadow-soft">
+                        {c.name.charAt(0)}
+                      </div>
+                      <span className="font-body text-xs text-dark-peony font-medium">{c.name}</span>
+                      {c.is_primary && <span className="text-[10px] text-vivid-peony font-body">Primary</span>}
+                    </div>
+                  ))}
+                  <button onClick={() => setContactsOpen(true)}
+                    className="flex flex-col items-center gap-1.5 cursor-pointer">
+                    <div className="w-11 h-11 rounded-full border-2 border-dashed border-petal-blush/60 flex items-center justify-center hover:bg-petal-blush/30 transition-colors">
+                      <Plus size={18} className="text-muted-mauve" />
+                    </div>
+                    <span className="font-body text-xs text-muted-mauve">Add</span>
+                  </button>
+                </div>
+              )}
+            </GlassCard>
+          </motion.div>
+
+          {/* Safety tips */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.32 }}
+            className="lg:col-span-5 lg:col-start-1 lg:row-start-4"
+          >
+            <GlassCard padding="p-4">
+              <p className="font-heading font-600 text-sm text-dark-peony mb-3">Quick safety tips</p>
+              {[
+                'Share your journey with a trusted person before travelling alone at night.',
+                'Keep your phone charged when going out.',
+                'Trust your instincts — if something feels wrong, it\'s okay to leave.',
+                'Know the location of the nearest police station or public space.',
+              ].map((tip, i) => (
+                <div key={i} className="flex gap-2.5 py-2 border-b border-petal-blush/20 last:border-0">
+                  <span className="text-sm flex-shrink-0 mt-0.5">🌸</span>
+                  <p className="font-body text-xs text-muted-mauve leading-relaxed">{tip}</p>
+                </div>
+              ))}
+            </GlassCard>
+          </motion.div>
+        </div>
       </div>
 
       {/* Modals / sheets */}
