@@ -1,7 +1,88 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import { handleTrafficRequest } from './api/traffic';
+
+type MiddlewareReq = {
+  method?: string;
+  url?: string;
+  on(event: string, cb: (chunk: unknown) => void): void;
+};
+
+type MiddlewareRes = {
+  statusCode: number;
+  setHeader(name: string, value: string): void;
+  end(body: string): void;
+};
+
+function attachTrafficMiddleware(
+  middlewares: { use: (route: string, fn: (req: MiddlewareReq, res: MiddlewareRes, next: () => void) => void) => void },
+  getApiKey: () => string | undefined,
+) {
+  middlewares.use('/api/traffic', (req, res, next) => {
+    const method = (req.method || 'GET').toUpperCase();
+
+    const sendJson = (status: number, body: unknown, cacheControl: string) => {
+      res.statusCode = status;
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', cacheControl);
+      res.end(JSON.stringify(body));
+    };
+
+    if (method === 'GET') {
+      const parsed = new URL(req.url || '/', 'http://localhost');
+      void handleTrafficRequest(parsed.searchParams.get('lat'), parsed.searchParams.get('lng'), getApiKey())
+        .then(result => sendJson(result.status, result.body, result.cacheControl))
+        .catch(() => sendJson(500, { error: 'Unexpected server error.' }, 'no-store'));
+      return;
+    }
+
+    if (method === 'POST') {
+      let rawBody = '';
+      req.on('data', chunk => {
+        rawBody += String(chunk);
+        if (rawBody.length > 10_000) {
+          sendJson(413, { error: 'Request body too large.' }, 'no-store');
+        }
+      });
+      req.on('end', () => {
+        let payload: { lat?: unknown; lng?: unknown } = {};
+        try {
+          payload = JSON.parse(rawBody || '{}') as { lat?: unknown; lng?: unknown };
+        } catch {
+          sendJson(400, { error: 'Invalid JSON request body.' }, 'no-store');
+          return;
+        }
+        void handleTrafficRequest(payload.lat, payload.lng, getApiKey())
+          .then(result => sendJson(result.status, result.body, result.cacheControl))
+          .catch(() => sendJson(500, { error: 'Unexpected server error.' }, 'no-store'));
+      });
+      return;
+    }
+
+    next();
+  });
+}
+
+function tomtomTrafficApiPlugin(): Plugin {
+  let envKey: string | undefined;
+  return {
+    name: 'herlife-tomtom-traffic-api',
+    configResolved(config) {
+      // Load ALL env keys (including server-only TOMTOM_API_KEY without VITE_ prefix).
+      // TOMTOM_API_KEY is NEVER exposed to client bundles.
+      const env = loadEnv(config.mode, config.root, '');
+      envKey = env.TOMTOM_API_KEY;
+    },
+    configureServer(server) {
+      attachTrafficMiddleware(server.middlewares, () => envKey);
+    },
+    configurePreviewServer(server) {
+      attachTrafficMiddleware(server.middlewares, () => envKey);
+    },
+  };
+}
 
 export default defineConfig({
   server: {
@@ -10,6 +91,7 @@ export default defineConfig({
     strictPort: true,
   },
   plugins: [
+    tomtomTrafficApiPlugin(),
     react(),
     VitePWA({
       strategies: 'injectManifest',

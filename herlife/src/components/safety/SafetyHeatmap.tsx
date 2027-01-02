@@ -18,6 +18,7 @@ import {
   Crosshair,
 } from 'lucide-react';
 import { GlassCard } from '@/components/glass/GlassCard';
+import { TrafficFlowPanel } from '@/components/safety/TrafficFlowPanel';
 import {
   DEFAULT_COORDS,
   SAFETY_ZONE_RADIUS_METERS,
@@ -291,7 +292,7 @@ function LiveSlippyTileMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [size, setSize] = useState({ width: 360, height: 320 });
-  const [zoom, setZoom] = useState(16);
+  const [zoom, setZoom] = useState(15);
   const [viewCenter, setViewCenter] = useState<LatLngLiteral>(userCoords);
   const dragRef = useRef<{ startX: number; startY: number; startWorld: { x: number; y: number } } | null>(null);
 
@@ -525,39 +526,39 @@ function LiveSlippyTileMap({
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
 
       {/* Zoom + Recenter controls */}
-      <div className="absolute right-2.5 top-12 flex flex-col gap-1 z-10">
+      <div className="absolute right-2.5 sm:right-3 top-14 flex flex-col gap-1.5 z-10">
         <button
           type="button"
           onClick={() => setZoom(z => Math.min(18, z + 1))}
-          className="w-8 h-8 rounded-full bg-petal-white/92 backdrop-blur-sm border border-petal-blush/70 shadow-sm flex items-center justify-center text-deep-rose hover:bg-white transition-colors"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-md border border-petal-blush shadow-md flex items-center justify-center text-deep-rose hover:bg-white active:scale-95 transition-all"
           aria-label="Zoom in"
         >
-          <Plus size={14} />
+          <Plus size={16} strokeWidth={2.4} />
         </button>
         <button
           type="button"
           onClick={() => setZoom(z => Math.max(13, z - 1))}
-          className="w-8 h-8 rounded-full bg-petal-white/92 backdrop-blur-sm border border-petal-blush/70 shadow-sm flex items-center justify-center text-deep-rose hover:bg-white transition-colors"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-md border border-petal-blush shadow-md flex items-center justify-center text-deep-rose hover:bg-white active:scale-95 transition-all"
           aria-label="Zoom out"
         >
-          <Minus size={14} />
+          <Minus size={16} strokeWidth={2.4} />
         </button>
         <button
           type="button"
           onClick={() => {
             setViewCenter(userCoords);
-            setZoom(16);
+            setZoom(15);
           }}
-          className="w-8 h-8 rounded-full bg-petal-white/92 backdrop-blur-sm border border-petal-blush/70 shadow-sm flex items-center justify-center text-deep-rose hover:bg-white transition-colors"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-md border border-petal-blush shadow-md flex items-center justify-center text-deep-rose hover:bg-white active:scale-95 transition-all"
           aria-label="Re-center on my location"
           title="Re-center on my location"
         >
-          <Crosshair size={14} />
+          <Crosshair size={16} strokeWidth={2.2} />
         </button>
       </div>
 
       {/* Attribution */}
-      <div className="absolute bottom-1 right-1.5 px-1.5 py-0.5 rounded bg-black/45 text-[8px] font-body text-white/90 pointer-events-none z-10">
+      <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-sm text-[9px] font-body font-medium text-white pointer-events-none z-10">
         {mapView === 'satellite' ? '© Esri, Maxar · © OSM' : '© OpenStreetMap'}
       </div>
     </div>
@@ -823,7 +824,7 @@ export function SafetyHeatmap({
       const initialIsSat = mapViewRef.current === 'satellite';
       const map = new g.maps.Map(mapContainerRef.current, {
         center: coordsRef.current,
-        zoom: 16,
+        zoom: 15,
         mapTypeId: initialIsSat ? 'hybrid' : 'roadmap',
         disableDefaultUI: true,
         zoomControl: true,
@@ -1098,7 +1099,7 @@ export function SafetyHeatmap({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 self-end sm:self-auto">
+          <div className="flex items-center gap-2 self-end sm:self-auto">
             {notifPermission !== 'unsupported' && (
               <button
                 type="button"
@@ -1108,38 +1109,38 @@ export function SafetyHeatmap({
                     ? 'Browser alerts enabled for isolated areas'
                     : 'Enable browser alerts for isolated areas'
                 }
-                className={`p-2 rounded-full border text-xs transition-colors ${
+                className={`w-9 h-9 rounded-full border flex items-center justify-center shadow-sm transition-all active:scale-95 ${
                   notifPermission === 'granted'
-                    ? 'bg-petal-blush/70 border-vivid-peony/30 text-deep-rose'
-                    : 'bg-petal-white/70 border-petal-blush/50 text-muted-mauve hover:text-deep-rose'
+                    ? 'bg-petal-blush border-vivid-peony/40 text-deep-rose'
+                    : 'bg-white border-petal-blush text-deep-rose/80 hover:bg-petal-blush/40'
                 }`}
                 aria-label="Toggle isolated area browser alerts"
               >
-                {notifPermission === 'granted' ? <Bell size={14} /> : <BellOff size={14} />}
+                {notifPermission === 'granted' ? <Bell size={15} /> : <BellOff size={15} />}
               </button>
             )}
             <button
               type="button"
               onClick={() => setShowManualInput(prev => !prev)}
               title="Set manual coordinates"
-              className={`p-2 rounded-full border text-xs transition-colors ${
+              className={`w-9 h-9 rounded-full border flex items-center justify-center shadow-sm transition-all active:scale-95 ${
                 showManualInput
-                  ? 'bg-petal-blush/70 border-vivid-peony/30 text-deep-rose'
-                  : 'bg-petal-white/70 border-petal-blush/50 text-muted-mauve hover:text-deep-rose'
+                  ? 'bg-petal-blush border-vivid-peony/40 text-deep-rose'
+                  : 'bg-white border-petal-blush text-deep-rose/80 hover:bg-petal-blush/40'
               }`}
               aria-label="Toggle manual coordinates"
             >
-              <SlidersHorizontal size={14} />
+              <SlidersHorizontal size={15} />
             </button>
             <button
               type="button"
               onClick={() => void fetchSafetyZone(coords, mode)}
               disabled={isLoading}
               title="Refresh safety zone"
-              className="p-2 rounded-full border bg-petal-white/70 border-petal-blush/50 text-deep-rose hover:bg-petal-blush/50 transition-colors disabled:opacity-50"
+              className="w-9 h-9 rounded-full border bg-white border-petal-blush shadow-sm flex items-center justify-center text-deep-rose hover:bg-petal-blush/40 active:scale-95 transition-all disabled:opacity-50"
               aria-label="Refresh safety zone data"
             >
-              <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+              <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
             </button>
           </div>
         </div>
@@ -1236,19 +1237,19 @@ export function SafetyHeatmap({
                     />
                   </label>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 rounded-pill gradient-peony text-white text-xs font-body font-semibold"
+                    className="flex-1 sm:flex-initial px-4 py-2 rounded-pill gradient-peony text-white text-xs font-body font-semibold shadow-sm active:scale-95 transition-transform whitespace-nowrap"
                   >
                     Apply Location
                   </button>
                   <button
                     type="button"
                     onClick={startGeolocation}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-pill border border-petal-blush/70 text-deep-rose text-xs font-body font-medium hover:bg-petal-blush/40 transition-colors"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-pill bg-white border border-petal-blush text-deep-rose text-xs font-body font-semibold shadow-sm hover:bg-petal-blush/40 active:scale-95 transition-all whitespace-nowrap"
                   >
-                    <Navigation2 size={12} />
+                    <Navigation2 size={13} />
                     Retry GPS
                   </button>
                 </div>
@@ -1259,7 +1260,7 @@ export function SafetyHeatmap({
       </div>
 
       {/* Real Satellite / Map Viewport */}
-      <div className="relative h-64 sm:h-80 lg:h-[430px] xl:h-[470px] w-full border-y border-petal-blush/40 bg-petal-white overflow-hidden">
+      <div className="relative h-72 sm:h-80 lg:h-[440px] xl:h-[480px] w-full border-y border-petal-blush/50 bg-petal-white overflow-hidden">
         {useGoogleMaps ? (
           <div ref={mapContainerRef} className="w-full h-full" />
         ) : (
@@ -1273,16 +1274,16 @@ export function SafetyHeatmap({
 
         {/* Loading shimmer pill */}
         {isLoading && (
-          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-pill bg-petal-white/92 border border-petal-blush/60 shadow-sm flex items-center gap-1.5 z-10">
+          <div className="absolute top-3 right-3 px-3 py-1.5 rounded-pill bg-white/95 backdrop-blur-md border border-petal-blush shadow-md flex items-center gap-1.5 z-10">
             <span className="w-2 h-2 rounded-full bg-vivid-peony animate-pulse" />
-            <span className="font-body text-[10px] font-semibold text-deep-rose">Scanning</span>
+            <span className="font-body text-[11px] font-semibold text-deep-rose">Scanning</span>
           </div>
         )}
 
         {/* Coordinates chip */}
-        <div className="absolute top-3 left-3 max-w-[68%] px-2.5 py-1 rounded-pill bg-petal-white/92 backdrop-blur-sm border border-petal-blush/60 shadow-sm flex items-center gap-1.5 z-10">
-          <MapPin size={11} className="text-deep-rose flex-shrink-0" />
-          <span className="font-body text-[10px] font-medium text-dark-peony truncate">
+        <div className="absolute top-3 left-3 max-w-[66%] px-3 py-1.5 rounded-pill bg-white/95 backdrop-blur-md border border-petal-blush shadow-md flex items-center gap-1.5 z-10">
+          <MapPin size={12} className="text-deep-rose flex-shrink-0" />
+          <span className="font-body text-[11px] font-semibold text-dark-peony truncate">
             {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)} ·{' '}
             {locationSource === 'gps' ? 'GPS' : locationSource === 'manual' ? 'Manual' : 'Default'}
           </span>
@@ -1292,30 +1293,30 @@ export function SafetyHeatmap({
         <div
           role="group"
           aria-label="Map view style"
-          className="absolute bottom-2.5 left-2.5 inline-flex items-center p-0.5 rounded-pill bg-petal-white/92 backdrop-blur-md border border-petal-blush/70 shadow-sm z-10"
+          className="absolute bottom-3 left-3 inline-flex items-center p-1 rounded-pill bg-white/95 backdrop-blur-md border border-petal-blush shadow-md z-10"
         >
           <button
             type="button"
             onClick={() => setMapView('satellite')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-pill text-[10px] font-body font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill text-[11px] sm:text-xs font-body font-semibold transition-all active:scale-95 ${
               mapView === 'satellite'
                 ? 'gradient-peony text-white shadow-sm'
-                : 'text-deep-rose/80 hover:text-deep-rose'
+                : 'text-dark-peony hover:bg-petal-blush/40'
             }`}
           >
-            <Satellite size={11} />
+            <Satellite size={12} />
             Satellite
           </button>
           <button
             type="button"
             onClick={() => setMapView('map')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-pill text-[10px] font-body font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill text-[11px] sm:text-xs font-body font-semibold transition-all active:scale-95 ${
               mapView === 'map'
                 ? 'gradient-peony text-white shadow-sm'
-                : 'text-deep-rose/80 hover:text-deep-rose'
+                : 'text-dark-peony hover:bg-petal-blush/40'
             }`}
           >
-            <MapIcon size={11} />
+            <MapIcon size={12} />
             Map
           </button>
         </div>
@@ -1368,6 +1369,9 @@ export function SafetyHeatmap({
             </div>
           </div>
         )}
+
+        {/* TomTom Traffic Flow Intelligence (server-proxied, key never exposed) */}
+        <TrafficFlowPanel coords={coords} />
 
         {shareFeedback && zoneData.status !== 'isolated' && (
           <p className="font-body text-xs font-medium text-deep-rose">{shareFeedback}</p>
