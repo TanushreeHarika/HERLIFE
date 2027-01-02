@@ -266,6 +266,13 @@ export function OnboardingFlow() {
                   showPercent
                 />
               </div>
+              <button
+                type="button"
+                className="mt-4 rounded-full bg-[#a30c27] px-5 py-3 font-body text-sm font-semibold text-white"
+                onClick={() => navigate('/app/health/period')}
+              >
+                Open Period Tracker
+              </button>
             </section>
 
             <section

@@ -15,8 +15,6 @@ export function HealthHubPage() {
   const navigate = useNavigate();
   const modules: string[] = JSON.parse(localStorage.getItem('herlife_modules') || '[]');
 
-  const available = moduleCards.filter(m => modules.includes(m.id) || modules.includes('wellness'));
-
   return (
     <div className="min-h-dvh bg-petal-white relative">
       <div className="pt-20 pb-6 px-4 max-w-xl mx-auto">
@@ -36,7 +34,7 @@ export function HealthHubPage() {
 
         <div className="grid grid-cols-1 gap-4">
           {moduleCards.map((card, i) => {
-            const enabled = modules.includes(card.id) || (card.id === 'wellness' && modules.includes('wellness'));
+            const enabled = card.id === 'period-tracking' || modules.includes(card.id);
             return (
               <motion.div
                 key={card.id}
