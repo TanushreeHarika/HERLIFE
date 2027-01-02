@@ -260,11 +260,31 @@ export async function saveMenstrualProfile(
     return profile;
   }
 
-  const { error } = await supabase
+  // Resolve the application profile before deciding which RLS operation to
+  // perform. `profiles.id` is the FK in menstrual_profiles; the Supabase Auth
+  // UUID must never be sent as user_id.
+  const existing = await supabase
     .from('menstrual_profiles')
-    .upsert(profile, { onConflict: 'user_id' });
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
 
-  throwIfError(error);
+  throwIfError(existing.error);
+
+  if (existing.data) {
+    const { error } = await supabase
+      .from('menstrual_profiles')
+      .update(profile)
+      .eq('user_id', userId);
+
+    throwIfError(error);
+  } else {
+    const { error } = await supabase
+      .from('menstrual_profiles')
+      .insert(profile);
+
+    throwIfError(error);
+  }
 
   return profile;
 }
