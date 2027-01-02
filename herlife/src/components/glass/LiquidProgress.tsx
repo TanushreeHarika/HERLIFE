@@ -21,14 +21,18 @@ export function LiquidProgress({ value, label, sublabel, showPercent = false, he
           {showPercent && <span className="text-xs font-semibold text-deep-rose font-body">{pct}%</span>}
         </div>
       )}
-      <div className="liquid-progress-track" style={{ height }}>
+      <div
+        className="liquid-progress-track"
+        style={{ height }}
+        role="progressbar"
+        aria-label={label || 'Progress'}
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div
           className="liquid-progress-fill"
           style={{ width: `${pct}%` }}
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
         />
       </div>
     </div>
