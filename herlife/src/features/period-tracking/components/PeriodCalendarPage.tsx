@@ -92,7 +92,7 @@ export function PeriodCalendarPage() {
 
   return (
     <div className="dashboard-page min-h-dvh">
-      <div className="mx-auto flex w-full max-w-[430px] flex-col gap-5 px-4 pb-8 pt-5">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pb-24 pt-20 sm:px-6 sm:pb-10 lg:px-8">
         <button
           type="button"
           onClick={handleBack}

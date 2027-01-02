@@ -146,7 +146,7 @@ export function SelfCareGuidePage() {
 
   return (
     <div className="dashboard-page min-h-dvh">
-      <main className="mx-auto flex w-full max-w-[430px] flex-col gap-5 px-4 pb-8 pt-5">
+      <main className="mx-auto flex max-w-6xl flex-col gap-5 px-4 pb-28 pt-20 sm:px-6 sm:pb-10 lg:px-8">
         <button type="button" onClick={() => navigate('/app/health/period')} className="inline-flex w-fit items-center gap-2 rounded-full border border-white/80 bg-white/75 px-4 py-2.5 font-body text-sm font-semibold text-[#875571] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E83E8C]"><ArrowLeft size={17} /> Back to Period Tracker</button>
 
         <motion.section {...motionProps()} className="dashboard-hero relative overflow-hidden rounded-[28px] border border-white/80 p-5 shadow-[0_16px_54px_rgba(151,49,95,0.12)] sm:p-7">

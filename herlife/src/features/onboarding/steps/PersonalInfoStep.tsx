@@ -3,8 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { LockKeyhole } from 'lucide-react';
 import { GlassInput } from '@/components/glass/GlassInput';
-import { PillButton } from '@/components/glass/PillButton';
-import { InsetInputGroup } from '@/components/glass/InsetInputGroup';
+import { GlassButton } from '@/components/glass/GlassButton';
 import type { OnboardingData } from '../components/OnboardingFlow';
 
 const getToday = () => {
@@ -79,7 +78,6 @@ export function PersonalInfoStep({ onNext, initialData }: Props) {
       </div>
 
       <div className="flex flex-col gap-5">
-        <InsetInputGroup>
         <GlassInput
           id="preferred-name"
           label="What should we call you?"
@@ -102,7 +100,6 @@ export function PersonalInfoStep({ onNext, initialData }: Props) {
           hint="Helps us tailor age-relevant guidance."
           {...register('date_of_birth')}
         />
-        </InsetInputGroup>
 
         <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="text-sm font-semibold text-dark-peony font-body">
@@ -152,7 +149,7 @@ export function PersonalInfoStep({ onNext, initialData }: Props) {
         </div>
       </aside>
 
-      <PillButton
+      <GlassButton
         type="submit"
         variant="primary"
         size="lg"
@@ -162,7 +159,7 @@ export function PersonalInfoStep({ onNext, initialData }: Props) {
       >
         {isSubmitting ? 'Saving your details…' : 'Continue'}
         {!isSubmitting && <span aria-hidden="true">→</span>}
-      </PillButton>
+      </GlassButton>
     </form>
   );
 }

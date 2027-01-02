@@ -242,7 +242,7 @@ export function NotesPage() {
 
   return (
     <div className="min-h-dvh bg-petal-white">
-      <div className="px-4 pb-8 pt-5 flex flex-col gap-4">
+      <div className="pt-20 pb-6 px-4 max-w-xl mx-auto flex flex-col gap-4">
 
         {/* Header + New */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">

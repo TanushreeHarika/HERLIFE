@@ -19,7 +19,7 @@ export function GlassBottomSheet({ isOpen, onClose, title, children, snapHeight 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end overscroll-contain">
+        <div className="fixed inset-0 z-50 flex flex-col justify-end">
           <motion.div
             className="absolute inset-0 bg-dark-peony/30 backdrop-blur-sm"
             initial={{ opacity: 0 }}
@@ -28,14 +28,14 @@ export function GlassBottomSheet({ isOpen, onClose, title, children, snapHeight 
             onClick={onClose}
           />
           <motion.div
-            className={`ios-sheet glass-bottom-sheet relative z-10 w-full p-5 pb-[calc(24px+env(safe-area-inset-bottom))] ${heightClass} overflow-y-auto overscroll-contain`}
+            className={`glass-bottom-sheet relative z-10 p-6 pb-safe-bottom ${heightClass} overflow-y-auto`}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 500, damping: 40 }}
           >
             {/* Drag handle */}
-            <div className="mx-auto mb-5 h-1 w-9 rounded-full bg-deep-rose/20" />
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-petal-blush/60" />
 
             {title && (
               <h3 className="font-heading font-semibold text-lg text-dark-peony mb-5 mt-2">{title}</h3>

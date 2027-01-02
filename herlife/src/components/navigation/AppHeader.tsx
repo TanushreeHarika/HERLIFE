@@ -107,8 +107,8 @@ export function AppHeader() {
   };
 
   return (
-    <header className="ios-app-header sticky top-0 z-30">
-      <div className="flex min-h-14 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)]">
+    <header className="fixed top-0 left-0 right-0 z-30 safe-top lg:left-64">
+      <div className="glass-nav border-b border-petal-blush/30 border-t-0 rounded-none px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {isNested && (
             <button

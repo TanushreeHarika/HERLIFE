@@ -165,7 +165,7 @@ export function PeriodCarePage() {
 
   return (
     <div className="dashboard-page min-h-dvh">
-      <main className="mx-auto flex w-full max-w-[430px] flex-col gap-5 px-4 pb-8 pt-5">
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-28 pt-20 sm:px-6 sm:pb-10 lg:px-8">
         <button
           type="button"
           onClick={() => navigate('/app/health/period')}

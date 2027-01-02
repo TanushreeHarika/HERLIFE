@@ -34,24 +34,23 @@ export function GlassModal({ isOpen, onClose, title, children, size = 'md', show
         <>
           {/* Backdrop */}
           <motion.div
-            className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
             <div
-              className="absolute inset-0 bg-dark-peony/35 backdrop-blur-sm"
+              className="absolute inset-0 bg-dark-peony/40 backdrop-blur-sm"
               onClick={onClose}
             />
             {/* Modal */}
             <motion.div
-              className={`ios-sheet glass-modal relative w-full ${sizeClasses[size]} z-10 rounded-t-[28px] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] max-h-[90dvh] overflow-y-auto sm:rounded-[28px] sm:pb-6`}
+              className={`glass-modal relative w-full ${sizeClasses[size]} z-10 p-6 max-h-[90dvh] overflow-y-auto`}
               initial={{ opacity: 0, scale: 0.92, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 10 }}
               transition={{ type: 'spring', stiffness: 400, damping: 32 }}
             >
-              <div className="mx-auto mb-5 h-1 w-9 rounded-full bg-deep-rose/20 sm:hidden" />
               {(title || showCloseButton) && (
                 <div className="flex items-center justify-between mb-5">
                   {title && (
