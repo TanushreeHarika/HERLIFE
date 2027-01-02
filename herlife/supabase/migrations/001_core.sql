@@ -10,10 +10,10 @@ CREATE TABLE profiles (
   auth_id          UUID UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
   preferred_name   TEXT NOT NULL DEFAULT '',
   date_of_birth    DATE,
-  age              INT GENERATED ALWAYS AS (
-                     CASE WHEN date_of_birth IS NOT NULL
-                     THEN EXTRACT(YEAR FROM AGE(date_of_birth))::INT
-                     ELSE NULL END) STORED,
+  -- Kept as a nullable compatibility column. Age is date-dependent and must
+  -- not be stored as a generated value because AGE(...), with its implicit
+  -- current-date dependency, is not immutable.
+  age              INT,
   pronouns         TEXT,
   country          TEXT,
   timezone         TEXT NOT NULL DEFAULT 'UTC',
@@ -79,6 +79,28 @@ BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$;
 CREATE TRIGGER trg_profiles_updated   BEFORE UPDATE ON profiles       FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_modules_updated    BEFORE UPDATE ON user_modules    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_settings_updated   BEFORE UPDATE ON user_settings   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Calculate age at read time so it cannot become stale. Consumers that need
+-- an age should use this view instead of the compatibility column above.
+CREATE VIEW profiles_with_age
+WITH (security_invoker = true) AS
+SELECT
+  p.id,
+  p.auth_id,
+  p.preferred_name,
+  p.date_of_birth,
+  CASE WHEN p.date_of_birth IS NOT NULL
+       THEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, p.date_of_birth))::INT
+       ELSE NULL
+  END AS age,
+  p.pronouns,
+  p.country,
+  p.timezone,
+  p.avatar_url,
+  p.is_guest,
+  p.created_at,
+  p.updated_at
+FROM profiles AS p;
 
 -- ── Row Level Security ────────────────────────────────────
 ALTER TABLE profiles          ENABLE ROW LEVEL SECURITY;

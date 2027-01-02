@@ -1,5 +1,6 @@
 
 import type { User } from '@supabase/supabase-js';
+import { getAuthenticatedProfileId } from '@/features/authentication/services/profileService';
 import {
   guestDB,
   type GuestPeriodReminder,
@@ -34,7 +35,7 @@ function throwIfError(error: { message: string } | null) {
 }
 
 export async function getProfileId(user: User): Promise<string> {
-  return user.id;
+  return getAuthenticatedProfileId(user);
 }
 
 function validateCycleDate(value: string, label: string): void {
@@ -177,7 +178,7 @@ export async function loadPeriodTracker(
     };
   }
 
-  const userId = user.id;
+  const userId = await getProfileId(user);
 
   const [
     profileResult,
@@ -244,8 +245,9 @@ export async function saveMenstrualProfile(
   isGuest: boolean,
   values: Omit<MenstrualProfile, 'user_id' | 'updated_at'>,
 ): Promise<MenstrualProfile> {
-  const userId =
-    user && !isGuest ? user.id : GUEST_PERIOD_USER_ID;
+  const userId = user && !isGuest
+    ? await getProfileId(user)
+    : GUEST_PERIOD_USER_ID;
 
   const profile: MenstrualProfile = {
     ...values,
@@ -258,11 +260,31 @@ export async function saveMenstrualProfile(
     return profile;
   }
 
-  const { error } = await supabase
+  // Resolve the application profile before deciding which RLS operation to
+  // perform. `profiles.id` is the FK in menstrual_profiles; the Supabase Auth
+  // UUID must never be sent as user_id.
+  const existing = await supabase
     .from('menstrual_profiles')
-    .upsert(profile, { onConflict: 'user_id' });
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
 
-  throwIfError(error);
+  throwIfError(existing.error);
+
+  if (existing.data) {
+    const { error } = await supabase
+      .from('menstrual_profiles')
+      .update(profile)
+      .eq('user_id', userId);
+
+    throwIfError(error);
+  } else {
+    const { error } = await supabase
+      .from('menstrual_profiles')
+      .insert(profile);
+
+    throwIfError(error);
+  }
 
   return profile;
 }
@@ -321,8 +343,9 @@ export async function saveActualCycle(
     );
   }
 
-  const userId =
-    user && !isGuest ? user.id : GUEST_PERIOD_USER_ID;
+  const userId = user && !isGuest
+    ? await getProfileId(user)
+    : GUEST_PERIOD_USER_ID;
 
   const now = new Date().toISOString();
 
@@ -494,8 +517,9 @@ export async function createPeriodNotification(
 
   if (!reminderKey) return;
 
-  const userId =
-    user && !isGuest ? user.id : GUEST_PERIOD_USER_ID;
+  const userId = user && !isGuest
+    ? await getProfileId(user)
+    : GUEST_PERIOD_USER_ID;
 
   if (!user || isGuest) {
     const existing = await guestDB.notifications
@@ -574,7 +598,7 @@ export async function markPeriodNotificationRead(
     .from('notifications')
     .update({ is_read: true })
     .eq('id', notificationId)
-    .eq('user_id', user.id);
+    .eq('user_id', await getProfileId(user));
 
   throwIfError(error);
 
@@ -594,7 +618,7 @@ export async function loadAppNotifications(
   const { data, error } = await supabase
     .from('notifications')
     .select('*')
-    .eq('user_id', user.id)
+    .eq('user_id', await getProfileId(user))
     .order('created_at', { ascending: false })
     .limit(100);
 
@@ -616,7 +640,7 @@ export async function getUnreadNotificationCount(
   const { count, error } = await supabase
     .from('notifications')
     .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
+    .eq('user_id', await getProfileId(user))
     .eq('is_read', false);
 
   throwIfError(error);
@@ -645,8 +669,9 @@ export async function schedulePeriodReminders(
   profile: MenstrualProfile,
   prediction: CyclePrediction | null,
 ): Promise<void> {
-  const userId =
-    user && !isGuest ? user.id : GUEST_PERIOD_USER_ID;
+  const userId = user && !isGuest
+    ? await getProfileId(user)
+    : GUEST_PERIOD_USER_ID;
 
   const reminderTypes: GuestPeriodReminder['reminder_type'][] = [
     '3_days_before',

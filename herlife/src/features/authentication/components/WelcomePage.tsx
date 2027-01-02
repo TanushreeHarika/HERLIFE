@@ -12,12 +12,15 @@ import {
 import { LunaMascot } from '@/components/mascot/LunaMascot';
 import { authService } from '../services/supabaseAuth';
 import { useAuth } from '../hooks/useAuth';
+import { authErrorMessage } from '../services/authErrors';
 
 export function WelcomePage() {
   const navigate = useNavigate();
   const { setGuest } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -27,7 +30,21 @@ export function WelcomePage() {
       await authService.signInWithGoogle();
     } catch (err) {
       console.error('[HERLIFE Google Login Error]:', err);
-      setError(err instanceof Error ? err.message : String(err));
+      setError(authErrorMessage(err));
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleEmailSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setIsSigningIn(true);
+    try {
+      await authService.signInWithEmail(email, password);
+      console.info('[HERLIFE Email Auth] sign-in succeeded');
+    } catch (err) {
+      console.error('[HERLIFE Email Auth] sign-in failed');
+      setError(authErrorMessage(err));
       setIsSigningIn(false);
     }
   };
@@ -129,6 +146,15 @@ export function WelcomePage() {
           </button>
 
           <div className="welcome-divider"><span>or</span></div>
+
+          <form onSubmit={handleEmailSignIn} aria-label="Email sign in" className="space-y-3">
+            <input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="Email address" autoComplete="email" required />
+            <input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Password" autoComplete="current-password" required />
+            <button type="submit" className="welcome-guest-button" disabled={isSigningIn}>
+              <span>{isSigningIn ? 'Signing in…' : 'Sign in with email'}</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </form>
 
           <button type="button" className="welcome-guest-button" onClick={handleGuestMode}>
             <span>Explore as Guest</span>
