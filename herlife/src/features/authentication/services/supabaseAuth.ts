@@ -1,6 +1,14 @@
 import { supabase } from '@/services/supabase/client';
+import { normalizeAuthError } from './authErrors';
 
 export const authService = {
+  async signInWithEmail(email: string, password: string) {
+    if (!email.trim()) throw new Error('Enter your email address.');
+    if (!password) throw new Error('Enter your password.');
+    const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (result.error) throw normalizeAuthError(result.error);
+    return result.data;
+  },
   async signInWithGoogle() {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
