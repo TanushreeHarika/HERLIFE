@@ -156,4 +156,41 @@ describe('period_logs database mapping', () => {
     expect(payload).not.toHaveProperty('flow_level');
     expect(payload).not.toHaveProperty('pain_level');
   });
+
+  it('loads period reminders from notification_schedules and maps its payload', async () => {
+    const profileQuery = makeQuery(null);
+    const logQuery = makePeriodQuery([]);
+    const notificationQuery = makePeriodQuery([]);
+    const scheduleQuery = makePeriodQuery([{
+      id: 'schedule-1',
+      user_id: profileId,
+      scheduled_for: '2026-02-10T09:00:00.000Z',
+      sent: false,
+      payload: {
+        reminder_date: '2026-02-10',
+        reminder_type: '1_day_before',
+      },
+    }]);
+
+    supabaseMock.from.mockImplementation((table: string) => ({
+      menstrual_profiles: profileQuery,
+      period_logs: logQuery,
+      notifications: notificationQuery,
+      notification_schedules: scheduleQuery,
+    } as Record<string, unknown>)[table]);
+
+    const snapshot = await loadPeriodTracker({ id: authId } as any, false);
+
+    expect(supabaseMock.from).toHaveBeenCalledWith('notification_schedules');
+    expect(scheduleQuery.eq).toHaveBeenCalledWith('user_id', profileId);
+    expect(scheduleQuery.eq).toHaveBeenCalledWith('category', 'period');
+    expect(snapshot.reminders[0]).toMatchObject({
+      id: 'schedule-1',
+      user_id: profileId,
+      reminder_date: '2026-02-10',
+      reminder_type: '1_day_before',
+      scheduled_for: '2026-02-10T09:00:00.000Z',
+      status: 'pending',
+    });
+  });
 });
