@@ -5,8 +5,11 @@ import webpush from 'npm:web-push@3.6.7';
 type ReminderJob = {
   id: string;
   user_id: string;
-  reminder_date: string;
-  reminder_type: string;
+  payload: {
+    reminder_date?: string;
+    reminder_type?: string;
+    url?: string;
+  };
   claim_token: string;
 };
 
@@ -167,14 +170,16 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const content = getReminderContent(job.reminder_type);
+      const reminderType = job.payload?.reminder_type ?? 'period_day';
+      const reminderDate = job.payload?.reminder_date;
+      const content = getReminderContent(reminderType);
 
       // Create the in-app notification if it does not already exist.
       const { data: existingNotification, error: existingError } =
         await supabase
           .from('notifications')
           .select('id')
-          .eq('reminder_id', job.id)
+          .eq('data->>reminder_key', `period-reminder:${job.id}`)
           .maybeSingle();
 
       if (existingError) {
@@ -186,16 +191,15 @@ Deno.serve(async (req: Request) => {
           .from('notifications')
           .insert({
             user_id: job.user_id,
-            reminder_id: job.id,
             title: content.title,
-            message: content.message,
+            body: content.message,
             is_read: false,
             category: 'period',
             data: {
               reminder_key: `period-reminder:${job.id}`,
-              reminder_type: job.reminder_type,
-              reminder_date: job.reminder_date,
-              url: '/app/health/period',
+              reminder_type: reminderType,
+              reminder_date: reminderDate,
+              url: job.payload?.url ?? '/app/health/period',
             },
           });
 

@@ -107,11 +107,25 @@ function mapNotification(row: any): AppNotification {
     user_id: row.user_id,
     category: row.category ?? 'general',
     title: row.title,
-    body: row.message,
+    body: row.body,
     data: row.data ?? undefined,
     is_read: row.is_read ?? false,
     created_at: row.created_at,
   } as AppNotification;
+}
+
+function mapPeriodReminder(row: any): GuestPeriodReminder {
+  const payload = row.payload ?? {};
+
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    reminder_date: payload.reminder_date,
+    reminder_type: payload.reminder_type,
+    channel: 'in_app',
+    status: row.sent ? 'sent' : 'pending',
+    scheduled_for: row.scheduled_for,
+  };
 }
 
 export async function loadPeriodTracker(
@@ -200,10 +214,11 @@ export async function loadPeriodTracker(
       .limit(40),
 
     supabase
-      .from('reminders')
-      .select('*')
+      .from('notification_schedules')
+      .select('id, user_id, scheduled_for, payload, sent')
       .eq('user_id', userId)
-      .eq('status', 'pending')
+      .eq('category', 'period')
+      .eq('sent', false)
       .order('scheduled_for', { ascending: true }),
   ]);
 
@@ -229,7 +244,7 @@ export async function loadPeriodTracker(
       mapNotification,
     ),
 
-    reminders: (remindersResult.data ?? []) as GuestPeriodReminder[],
+    reminders: (remindersResult.data ?? []).map(mapPeriodReminder),
   };
 }
 
@@ -662,12 +677,6 @@ export async function schedulePeriodReminders(
     ? await getProfileId(user)
     : GUEST_PERIOD_USER_ID;
 
-  const reminderTypes: GuestPeriodReminder['reminder_type'][] = [
-    '3_days_before',
-    '1_day_before',
-    'period_day',
-  ];
-
   // GUEST MODE
   if (!user || isGuest) {
     const existing = await guestDB.reminders
@@ -729,11 +738,11 @@ export async function schedulePeriodReminders(
 
   // SIGNED-IN MODE
   const { error: deleteError } = await supabase
-    .from('reminders')
+    .from('notification_schedules')
     .delete()
     .eq('user_id', userId)
-    .eq('status', 'pending')
-    .in('reminder_type', reminderTypes);
+    .eq('category', 'period')
+    .eq('sent', false);
 
   throwIfError(deleteError);
 
@@ -768,20 +777,23 @@ export async function schedulePeriodReminders(
       return [];
     }
 
-    return channels.map(channel => ({
+    return [{
       user_id: userId,
-      reminder_date: date,
-      reminder_type: reminder.type,
-      channel,
-      status: 'pending',
+      category: 'period',
       scheduled_for: scheduledAt.toISOString(),
-    }));
+      payload: {
+        reminder_date: date,
+        reminder_type: reminder.type,
+        channels,
+        url: '/app/health/period',
+      },
+    }];
   });
 
   if (rows.length === 0) return;
 
   const { error } = await supabase
-    .from('reminders')
+    .from('notification_schedules')
     .upsert(rows, {
       onConflict:
         'user_id,reminder_date,reminder_type,channel',
