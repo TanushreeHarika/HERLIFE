@@ -299,7 +299,7 @@ export function DashboardPage() {
     <div className="dashboard-page min-h-dvh overflow-x-hidden">
       <div className="dashboard-orb dashboard-orb-one" aria-hidden="true" />
       <div className="dashboard-orb dashboard-orb-two" aria-hidden="true" />
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-28 pt-[5.5rem] sm:px-6 lg:gap-7 lg:px-8 lg:pb-10 lg:pt-[5.5rem]">
+      <div className="relative z-10 mx-auto flex w-full max-w-[430px] flex-col gap-5 px-4 pb-8 pt-5">
         <motion.section {...showEntrance(0)} aria-labelledby="welcome-title" className="dashboard-hero relative overflow-hidden rounded-[28px] border border-white/80 p-5 shadow-[0_16px_54px_rgba(151,49,95,0.12)] sm:p-7 lg:p-8">
           <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full bg-[#FFDCEB]/55 blur-3xl" aria-hidden="true" />
           <div className="absolute bottom-0 left-1/3 h-24 w-64 rounded-full bg-white/40 blur-3xl" aria-hidden="true" />

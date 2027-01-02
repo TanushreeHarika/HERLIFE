@@ -220,93 +220,24 @@ export function OnboardingFlow() {
     </AnimatePresence>
   );
 
-  if (step === 'personal') {
-    return (
-      <main className="relative isolate min-h-dvh overflow-x-clip bg-[#fff9fb] px-4 py-5 sm:px-6 sm:py-8 lg:px-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-[#f8c5dc]/60 blur-3xl sm:h-[30rem] sm:w-[30rem]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -left-28 h-72 w-72 rounded-full bg-[#fbe5ef]/80 blur-3xl"
-        />
-        <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-6xl flex-col sm:min-h-[calc(100dvh-4rem)]">
-          <header className="flex items-center justify-between gap-3 pb-5 sm:pb-8">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-deep-rose text-sm font-bold text-white shadow-soft" aria-hidden="true">
-                H
-              </span>
-              <span className="font-heading text-sm font-bold tracking-[0.14em] text-dark-peony sm:text-base">
-                HERLIFE
-              </span>
-            </div>
-            <span className="text-right text-[10px] font-semibold uppercase tracking-[0.12em] text-rose-berry sm:text-xs">
-              Your wellness, your way
-            </span>
-          </header>
-
-          <div className="grid flex-1 items-center gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 xl:gap-20">
-            <section className="flex flex-col items-center text-center lg:items-start lg:text-left">
-              <LunaMascot expression={lunaMap[step]} size={92} />
-              <p className="mt-2 text-xs font-bold uppercase tracking-[0.16em] text-vivid-peony sm:text-sm">
-                A more personal kind of care
-              </p>
-              <h1 className="mt-2 max-w-lg font-heading text-2xl font-bold leading-tight text-dark-peony sm:text-3xl lg:text-4xl">
-                Start with what makes you, <span className="text-vivid-peony">you.</span>
-              </h1>
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-rose-berry sm:text-base">
-                A few details help us make your HERLIFE experience feel like it belongs to you.
-              </p>
-              <div className="mt-5 w-full max-w-sm lg:mt-8">
-                <LiquidProgress
-                  value={progress}
-                  label="Your wellness journey"
-                  sublabel={`Step ${stepNumber} of 3`}
-                  showPercent
-                />
-              </div>
-            </section>
-
-            <section
-              aria-label="Your profile details"
-              className="w-full rounded-[1.75rem] border border-white/80 bg-white/90 p-5 shadow-[0_20px_70px_rgba(120,8,48,0.12)] backdrop-blur-xl sm:p-8 lg:p-10"
-            >
-              {stepContent}
-            </section>
-          </div>
-
-          <footer className="pt-5 text-center text-xs text-rose-berry sm:pt-8">
-            A safe, supportive space to care for you.
-          </footer>
-        </div>
-      </main>
-    );
-  }
-
   return (
-    <div className="min-h-dvh bg-petal-white flex flex-col px-5 py-8 max-w-lg mx-auto relative overflow-x-clip">
-      <div
-        className="absolute top-0 right-0 w-64 h-64 rounded-full opacity-20 blur-3xl pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle, #FCD4E6, #D84080)',
-        }}
-      />
-
-      <div className="flex flex-col items-center mb-8 relative z-10">
-        <LunaMascot expression={lunaMap[step]} size={110} />
-
-        <div className="mt-4 w-full max-w-xs">
-          <LiquidProgress
-            value={progress}
-            label="Your wellness journey"
-            sublabel={`Step ${stepNumber} of 3`}
-            showPercent
-          />
-        </div>
+    <main className="onboarding-page min-h-dvh overflow-x-hidden px-4 pb-[calc(32px+env(safe-area-inset-bottom))] pt-[calc(12px+env(safe-area-inset-top))]">
+      <div className="onboarding-shell mx-auto flex min-h-dvh w-full max-w-[430px] flex-col">
+        <header className="flex min-h-12 items-center justify-between">
+          <span className="font-heading text-sm font-bold tracking-wide text-deep-rose">HERLIFE</span>
+          <span className="text-xs text-rose-berry">Private by design</span>
+        </header>
+        <section className="flex items-center gap-3 py-3">
+          <LunaMascot expression={lunaMap[step]} size={54} />
+          <div className="min-w-0 flex-1">
+            <LiquidProgress value={progress} label="Your wellness journey" sublabel={`Step ${stepNumber} of 3`} showPercent />
+          </div>
+        </section>
+        <section aria-label="Onboarding details" className="onboarding-card mt-2 flex-1 rounded-[22px] border border-petal-blush/70 bg-white/85 p-5 shadow-glass backdrop-blur-xl">
+          {stepContent}
+        </section>
+        <p className="py-4 text-center text-xs text-rose-berry">A calm space to care for you.</p>
       </div>
-
-      {stepContent}
-    </div>
+    </main>
   );
 }

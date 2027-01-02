@@ -19,7 +19,7 @@ export function HealthHubPage() {
 
   return (
     <div className="min-h-dvh bg-petal-white relative">
-      <div className="pt-20 pb-6 px-4 max-w-xl mx-auto">
+      <div className="px-4 pb-8 pt-5">
 
         {/* Header */}
         <motion.div

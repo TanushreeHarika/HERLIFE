@@ -657,7 +657,7 @@ export function PeriodTrackerPage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-petal-white px-4 pt-28">
+      <div className="min-h-dvh bg-petal-white px-4 pt-5">
         <div className="mx-auto flex max-w-xl items-center justify-center gap-3">
           <LunaMascot expression="think" size={72} />
           <p className="font-body text-sm text-muted-mauve">
@@ -670,7 +670,7 @@ export function PeriodTrackerPage() {
 
   if (loadFailed && !profile) {
     return (
-      <div className="min-h-dvh bg-petal-white px-4 pt-28">
+      <div className="min-h-dvh bg-petal-white px-4 pt-5">
         <div className="mx-auto max-w-lg">
           <GlassCard padding="p-5">
             <div className="flex items-start gap-3">
@@ -725,7 +725,7 @@ export function PeriodTrackerPage() {
 
   return (
     <div className="min-h-dvh bg-petal-white">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-10 pt-20 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[430px] flex-col gap-5 px-4 pb-8 pt-5">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}

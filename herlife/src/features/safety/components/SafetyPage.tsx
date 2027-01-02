@@ -361,7 +361,7 @@ export function SafetyPage() {
 
   return (
     <div className="min-h-dvh bg-petal-white">
-      <div className="pt-20 pb-6 px-4 max-w-xl mx-auto flex flex-col gap-5">
+      <div className="px-4 pb-8 pt-5 flex flex-col gap-5">
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>

@@ -85,7 +85,7 @@ export function NotificationsPage() {
 
   return (
     <div className="min-h-dvh bg-petal-white">
-      <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-8 pt-20">
+      <div className="mx-auto flex max-w-[430px] flex-col gap-5 px-4 pb-8 pt-5">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between gap-3">
           <div>
             <h1 className="font-heading text-xl font-bold text-dark-peony">Notifications</h1>

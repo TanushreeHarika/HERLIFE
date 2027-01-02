@@ -15,11 +15,10 @@ export function AppLayout() {
   const location = useLocation();
 
   return (
-    <div className="min-h-dvh flex flex-col bg-petal-white">
-      {/* Desktop sidebar + mobile bottom nav */}
+    <div className="ios-app-shell min-h-dvh flex flex-col bg-petal-white">
       <AppHeader />
 
-      <main className="flex-1 pb-nav lg:pb-0 lg:pl-64">
+      <main className="flex-1 pb-nav">
         <AnimatePresence mode="wait">
           <motion.div
             key={location.pathname}
@@ -27,7 +26,7 @@ export function AppLayout() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="h-full"
+            className="min-h-full"
           >
             <Outlet />
           </motion.div>
@@ -35,15 +34,15 @@ export function AppLayout() {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="glass-nav fixed bottom-0 left-0 right-0 z-40 safe-bottom lg:hidden">
-        <div className="flex items-center justify-around px-2 py-2">
+      <nav className="ios-tab-bar fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 px-3 pb-[env(safe-area-inset-bottom)]">
+        <div className="ios-tab-bar-inner flex items-center justify-around px-1 py-2">
           {navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl transition-all min-w-[52px] ${
+                `flex min-h-12 min-w-[56px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 transition-all active:scale-[0.97] ${
                   isActive
                     ? 'text-deep-rose'
                     : 'text-muted-mauve'
@@ -52,12 +51,12 @@ export function AppLayout() {
             >
               {({ isActive }) => (
                 <>
-                  <div className={`relative p-1.5 rounded-xl transition-all ${isActive ? 'bg-petal-blush' : ''}`}>
+                  <div className={`relative rounded-xl p-1 transition-all ${isActive ? 'bg-petal-blush/60' : ''}`}>
                     <Icon size={22} strokeWidth={isActive ? 2.2 : 1.8} />
                     {isActive && (
                       <motion.div
                         layoutId="nav-indicator"
-                        className="absolute inset-0 rounded-xl gradient-peony opacity-15"
+                        className="absolute inset-0 rounded-xl bg-vivid-peony/10"
                       />
                     )}
                   </div>
@@ -71,31 +70,6 @@ export function AppLayout() {
         </div>
       </nav>
 
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col fixed top-0 left-0 h-full w-64 z-40 glass-card border-r border-petal-blush/40 rounded-none">
-        <div className="p-6 border-b border-petal-blush/30">
-          <span className="font-heading font-800 text-2xl text-gradient-peony">HERLIFE</span>
-        </div>
-        <nav className="flex-1 p-4 flex flex-col gap-1">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-card-sm font-body font-medium text-sm transition-all ${
-                  isActive
-                    ? 'bg-petal-blush text-deep-rose'
-                    : 'text-muted-mauve hover:bg-petal-blush/40 hover:text-deep-rose'
-                }`
-              }
-            >
-              <Icon size={20} strokeWidth={1.8} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-      </aside>
     </div>
   );
 }
