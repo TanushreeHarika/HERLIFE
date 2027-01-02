@@ -7,55 +7,54 @@ import { useAuth } from '@/features/authentication/hooks/useAuth';
 import { loadPeriodTracker } from '@/features/period-tracking/services/periodTracking';
 import { cycleDateKey } from '@/lib/calculations/cycleCalc';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-
-type ProvidedImage = 'cramps' | 'stretch' | 'rest';
+import { CareIllustration } from './CareIllustration';
 
 const categories = [
   {
     id: 'cramps', title: 'Cramps', subtitle: 'Warmth & rest',
     steps: [
-      { heading: 'HEAT', instruction: 'Place a comfortably warm compress.', image: 'cramps' },
-      { heading: 'STRETCH', instruction: 'Stretch gently, only if it feels comfortable.', image: 'stretch' },
-      { heading: 'REST', instruction: 'Rest in a position that feels comfortable.', image: 'rest' },
+      { heading: 'HEAT', instruction: 'Place a comfortably warm compress.' },
+      { heading: 'STRETCH', instruction: 'Stretch gently, only if it feels comfortable.' },
+      { heading: 'REST', instruction: 'Rest in a position that feels comfortable.' },
     ],
   },
   {
     id: 'back', title: 'Back pain', subtitle: 'Ease your back',
     steps: [
-      { heading: 'STRETCH', instruction: 'Try a gentle back stretch without forcing it.', image: 'stretch' },
-      { heading: 'WARMTH', instruction: 'Use gentle warmth on your back.', image: null },
-      { heading: 'RELAX', instruction: 'Rest with your back supported.', image: 'rest' },
+      { heading: 'STRETCH', instruction: 'Try a gentle back stretch without forcing it.' },
+      { heading: 'WARMTH', instruction: 'Use gentle warmth on your back.' },
+      { heading: 'RELAX', instruction: 'Rest with your back supported.' },
     ],
   },
   {
     id: 'energy', title: 'Low energy', subtitle: 'Go gently',
     steps: [
-      { heading: 'REST', instruction: 'Take a comfortable break.', image: 'rest' },
-      { heading: 'HYDRATE', instruction: 'Sip a glass of water.', image: null },
-      { heading: 'NOURISH', instruction: 'Choose a balanced meal.', image: null },
+      { heading: 'REST', instruction: 'Take a comfortable break.' },
+      { heading: 'HYDRATE', instruction: 'Sip a glass of water.' },
+      { heading: 'NOURISH', instruction: 'Choose a balanced meal.' },
     ],
   },
   {
     id: 'bloating', title: 'Bloating', subtitle: 'Small comforts',
     steps: [
-      { heading: 'WALK', instruction: 'Take a gentle walk, if comfortable.', image: null },
-      { heading: 'WATER', instruction: 'Sip water through the day.', image: null },
-      { heading: 'BALANCE', instruction: 'Choose a meal that feels balanced.', image: null },
+      { heading: 'WALK', instruction: 'Take a gentle walk, if comfortable.' },
+      { heading: 'WATER', instruction: 'Sip water through the day.' },
+      { heading: 'BALANCE', instruction: 'Choose a meal that feels balanced.' },
     ],
   },
   {
     id: 'mood', title: 'Mood changes', subtitle: 'A kind pause',
     steps: [
-      { heading: 'BREATHE', instruction: 'Try a few slow, easy breaths.', image: null },
-      { heading: 'RELAX', instruction: 'Give yourself a quiet moment.', image: 'rest' },
-      { heading: 'JOURNAL', instruction: 'Write down what is on your mind.', image: null },
+      { heading: 'BREATHE', instruction: 'Try a few slow, easy breaths.' },
+      { heading: 'RELAX', instruction: 'Give yourself a quiet moment.' },
+      { heading: 'JOURNAL', instruction: 'Write down what is on your mind.' },
     ],
   },
 ] as const satisfies ReadonlyArray<{
   id: string;
   title: string;
   subtitle: string;
-  steps: ReadonlyArray<{ heading: string; instruction: string; image: ProvidedImage | null }>;
+  steps: ReadonlyArray<{ heading: string; instruction: string }>;
 }>;
 
 type CategoryId = typeof categories[number]['id'];
@@ -90,7 +89,6 @@ export function SelfCareGuidePage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [doneSteps, setDoneSteps] = useState<Set<string>>(() => readDoneSteps(storageKey));
   const [suggestedId, setSuggestedId] = useState<CategoryId | null>(null);
-  const [imageUnavailable, setImageUnavailable] = useState(false);
   const [message, setMessage] = useState('Choose one small step that feels kind to you.');
   const activeCategory = categories.find(item => item.id === activeId) ?? categories[0];
   const activeStep = activeCategory.steps[stepIndex];
@@ -99,7 +97,6 @@ export function SelfCareGuidePage() {
   const completedCount = doneSteps.size;
 
   useEffect(() => setDoneSteps(readDoneSteps(storageKey)), [storageKey]);
-  useEffect(() => setImageUnavailable(false), [activeStep.image]);
   useEffect(() => {
     let active = true;
     loadPeriodTracker(user, !user)
@@ -162,9 +159,10 @@ export function SelfCareGuidePage() {
             {categories.map(category => {
               const selected = category.id === activeId;
               return <button key={category.id} type="button" onClick={() => selectCategory(category.id)} aria-pressed={selected}
-                className={`relative flex min-h-[78px] flex-col justify-center gap-1 rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E83E8C] sm:min-h-[94px] sm:justify-between ${selected ? 'border-[#E89DBB] bg-white shadow-[0_8px_24px_rgba(151,49,95,0.12)]' : 'border-white/90 bg-white/65 hover:bg-white'}`}>
+                className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-center transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E83E8C] ${selected ? 'border-[#E89DBB] bg-white shadow-[0_8px_24px_rgba(151,49,95,0.12)]' : 'border-white/90 bg-white/65 hover:bg-white'}`}>
+                <CareIllustration topic={category.id} className="h-12 w-12 sm:h-14 sm:w-14" />
                 <span className="min-w-0"><span className="block font-heading text-xs font-bold text-[#54233D] sm:text-sm">{category.title}</span><span className="mt-0.5 block font-body text-[10px] text-[#9B748D]">{category.subtitle}</span></span>
-                {suggestedId === category.id && <span className="absolute right-2 top-2 rounded-full bg-[#EEF8F5] px-2 py-0.5 font-body text-[8px] font-bold text-[#438977]">For you</span>}
+                {suggestedId === category.id && <span className="absolute -top-1.5 right-1 rounded-full bg-[#EEF8F5] px-2 py-0.5 font-body text-[8px] font-bold text-[#438977]">For you</span>}
                 {selected && <span className="absolute bottom-2 right-2 h-2 w-2 rounded-full bg-[#E83E8C]" aria-hidden="true" />}
               </button>;
             })}
@@ -182,9 +180,8 @@ export function SelfCareGuidePage() {
 
           <AnimatePresence mode="wait">
             <motion.section key={`${activeCategory.id}-${stepIndex}`} {...motionProps()} className="mx-auto w-full max-w-3xl text-center" aria-label={`${activeCategory.title}: ${activeStep.heading}`}>
+              <CareIllustration topic={activeId} className="mx-auto mb-2 h-24 w-24 sm:h-28 sm:w-28" />
               <p className="mb-3 font-heading text-2xl font-extrabold tracking-[0.12em] text-[#54233D] sm:text-3xl">{activeStep.heading}</p>
-              {activeStep.image && !imageUnavailable && <img src={`/images/self-care/${activeStep.image}.png`} alt={`${activeStep.heading.toLowerCase()}: ${activeStep.instruction}`} onError={() => setImageUnavailable(true)} className="mx-auto block h-auto max-h-[min(58vh,560px)] w-full max-w-[620px] rounded-2xl object-contain" />}
-              {activeStep.image && imageUnavailable && <p role="status" className="mx-auto flex aspect-[4/3] w-full max-w-[620px] items-center justify-center rounded-2xl bg-white/60 px-4 font-body text-sm text-[#8F6A81]">Waiting for the supplied {activeStep.image} image file.</p>}
               <p className="mx-auto mt-4 max-w-lg font-body text-base font-semibold text-[#75415E] sm:text-lg">{activeStep.instruction}</p>
             </motion.section>
           </AnimatePresence>

@@ -1,5 +1,6 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { CycleBackdrop } from './CycleBackdrop';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { GlassButton } from '@/components/glass/GlassButton';
@@ -214,7 +215,8 @@ export function CycleQuestionnaire({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-petal-white via-petal-blush/40 to-white px-4 py-6 sm:py-10">
+    <div className="cycle-theme fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:py-10">
+      <CycleBackdrop />
       <div className="mx-auto flex min-h-full max-w-lg items-center">
         <GlassCard padding="p-5 sm:p-7" className="w-full">
           <div className="mb-5 flex items-center justify-between">

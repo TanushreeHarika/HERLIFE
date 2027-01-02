@@ -235,7 +235,7 @@ export function DashboardPage() {
     ? { initial: false as const, animate: { opacity: 1, y: 0 }, transition: { duration: 0 } }
     : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.45, delay, ease: [0.16, 1, 0.3, 1] as const } };
 
-  const handleQuickAction = (action: string) => {
+  const handleQuickAction = (action: (typeof quickActions)[number]['id'] | 'self-care') => {
     if (action === 'mood') {
       setMoodPickerOpen(true);
       return;
@@ -248,12 +248,7 @@ export function DashboardPage() {
       navigate('/app/health/period/self-care', { state: { from: '/app' } });
       return;
     }
-    if (!hasPeriod) {
-      navigate('/app/health');
-      return;
-    }
-    const dashboardAction = action === 'log' ? 'log' : action === 'symptoms' ? 'symptoms' : 'calendar';
-    navigate('/app/health/period', { state: { dashboardAction } });
+    navigate('/app/health/period', { state: { dashboardAction: action } });
   };
 
   const handleMoodSelect = async (mood: Mood) => {
@@ -319,7 +314,7 @@ export function DashboardPage() {
                   {todayMood ? `Today: ${getMoodMessage(todayMood)} ${moods.find(item => item.value === todayMood.mood)?.label ?? 'checked in'}` : 'Mood check-in'}
                 </GlassButton>
                 {hasPeriod && !cycleConfigured && (
-                  <button type="button" onClick={() => navigate('/app/health/period')} className="inline-flex items-center gap-1 rounded-full px-3 py-2 font-body text-xs font-bold text-[#A71959] transition hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E83E8C]">
+                  <button type="button" onClick={() => navigate('/app/health/period', { state: { dashboardAction: 'setup' } })} className="inline-flex items-center gap-1 rounded-full px-3 py-2 font-body text-xs font-bold text-[#A71959] transition hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E83E8C]">
                     Set up my cycle <ArrowRight size={14} />
                   </button>
                 )}
@@ -348,23 +343,28 @@ export function DashboardPage() {
               <p className="font-body text-[11px] font-bold uppercase tracking-[0.16em] text-[#B07998]">A few taps</p>
               <h2 id="quick-actions-title" className="mt-1 font-heading text-xl font-bold text-[#54233D]">Quick actions</h2>
             </div>
-            <span className="hidden font-body text-xs text-[#9B748D] sm:block">Small steps, on your terms</span>
+            <button
+              type="button"
+              onClick={() => navigate('/app/health/period')}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#960c24] to-[#d51931] px-3 font-body text-xs font-bold text-white shadow-sm hover:brightness-110 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-[#960c24] sm:px-5 sm:text-sm"
+            >
+              Period Tracker <ArrowRight size={15} aria-hidden="true" />
+            </button>
           </div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {quickActions.map((action, index) => {
               const Icon = action.icon;
-              const unavailable = (action.id === 'log' || action.id === 'symptoms') && !hasPeriod;
               return (
                 <motion.button key={action.id} type="button" onClick={() => handleQuickAction(action.id)} whileHover={reducedMotion ? undefined : { y: -3 }} whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                   initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reducedMotion ? 0 : 0.08 + index * 0.045, duration: 0.35 }}
                   className="dashboard-action-card group flex min-h-[126px] flex-col items-start justify-between rounded-[22px] border border-white/90 bg-white/80 p-4 text-left shadow-[0_7px_24px_rgba(151,49,95,0.07)] transition duration-300 hover:border-[#F4C6D9] hover:shadow-[0_12px_28px_rgba(151,49,95,0.13)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E83E8C] sm:min-h-[142px] sm:p-5">
                   <div className="flex w-full items-start justify-between gap-2">
                     <span className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:rotate-[-5deg] group-hover:scale-105 ${action.iconClass}`}><Icon size={20} aria-hidden="true" /></span>
-                    {unavailable ? <span className="rounded-full bg-[#FFF1F6] px-2 py-1 font-body text-[9px] font-bold text-[#A76E8C]">Set up</span> : <ChevronRight size={16} className="mt-1 text-[#C18BA4] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
+                    <ChevronRight size={16} className="mt-1 text-[#C18BA4] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </div>
                   <span>
                     <span className="block font-heading text-sm font-bold text-[#54233D]">{action.title}</span>
-                    <span className="mt-1 block font-body text-[11px] leading-snug text-[#9B748D]">{unavailable ? 'Choose this module in Health' : action.detail}</span>
+                    <span className="mt-1 block font-body text-[11px] leading-snug text-[#9B748D]">{action.detail}</span>
                   </span>
                 </motion.button>
               );
@@ -392,8 +392,8 @@ export function DashboardPage() {
                   <div className="rounded-2xl bg-[#FFF6F9] px-5 py-7 text-center">
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#D14882]"><Heart size={22} /></div>
                     <h3 className="font-heading text-base font-bold text-[#54233D]">Make space for cycle care</h3>
-                    <p className="mx-auto mt-1 max-w-sm font-body text-sm leading-relaxed text-[#9B748D]">Add the period tracker in your Health Hub to see dates and cycle insights here.</p>
-                    <GlassButton variant="secondary" size="sm" onClick={() => navigate('/app/health')} className="mt-4">Explore Health Hub</GlassButton>
+                    <p className="mx-auto mt-1 max-w-sm font-body text-sm leading-relaxed text-[#9B748D]">To show cycle dates and insights here, turn on Period Tracking in Profile → Modules.</p>
+                    <GlassButton variant="secondary" size="sm" onClick={() => navigate('/app/health/period')} className="mt-4">Open Period Tracker</GlassButton>
                   </div>
                 ) : isLoading ? (
                   <div className="grid animate-pulse gap-4 sm:grid-cols-[auto_1fr] sm:items-center" aria-label="Loading cycle information">
@@ -405,7 +405,7 @@ export function DashboardPage() {
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#D14882]"><Flower2 size={22} /></div>
                     <h3 className="font-heading text-base font-bold text-[#54233D]">Let’s get to know your cycle!</h3>
                     <p className="mx-auto mt-1 max-w-sm font-body text-sm leading-relaxed text-[#9B748D]">Your personal cycle view will appear here once you’ve set up your tracker. Estimates will always be labeled.</p>
-                    <GlassButton variant="primary" size="sm" onClick={() => navigate('/app/health/period')} className="mt-4">Set Up My Cycle</GlassButton>
+                    <GlassButton variant="primary" size="sm" onClick={() => navigate('/app/health/period', { state: { dashboardAction: 'setup' } })} className="mt-4">Set Up My Cycle</GlassButton>
                   </div>
                 ) : (
                   <div className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">

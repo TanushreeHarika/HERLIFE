@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
+import { CycleBackdrop } from './CycleBackdrop';
 import { motion } from 'motion/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -394,6 +395,13 @@ export function PeriodTrackerPage() {
     cycle?: MenstrualCycle,
     date = today,
   ) => {
+    if (!profile) {
+      navigate(location.pathname, {
+        replace: true,
+        state: { dashboardAction: 'log', startDate: date, cycleId: cycle?.id },
+      });
+      return;
+    }
     setEditingCycle(cycle);
     setLogStartDate(cycle?.start_date ?? date);
     setLogSheetOpen(true);
@@ -408,14 +416,23 @@ export function PeriodTrackerPage() {
 
     const action = actionState?.dashboardAction;
 
-    if (!action || (action === 'log' && loading)) return;
+    if (!action || loading || loadFailed) return;
 
-    if (action === 'log' && profile) {
+    if (action === 'setup') setEditingProfile(true);
+
+    if (action === 'log') {
+      // Keep the request through first-time setup or a failed load and retry.
+      if (!profile) {
+        setEditingProfile(true);
+        return;
+      }
+
+      const startDate = actionState?.startDate ?? today;
       const cycle =
         cycles.find(item => item.id === actionState?.cycleId) ??
-        cycles.find(item => item.start_date === actionState?.startDate);
+        cycles.find(item => item.start_date === startDate);
 
-      openLogSheet(cycle, actionState?.startDate ?? today);
+      openLogSheet(cycle, startDate);
     }
 
     if (action === 'symptoms') {
@@ -442,6 +459,7 @@ export function PeriodTrackerPage() {
     location.pathname,
     location.state,
     loading,
+    loadFailed,
     profile,
     cycles,
     navigate,
@@ -657,8 +675,9 @@ export function PeriodTrackerPage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-petal-white px-4 pt-28">
-        <div className="mx-auto flex max-w-xl items-center justify-center gap-3">
+      <div className="cycle-theme relative isolate min-h-dvh px-4 pt-28">
+        <CycleBackdrop />
+        <div className="glass-card mx-auto flex w-fit items-center justify-center gap-3 p-4">
           <LunaMascot expression="think" size={72} />
           <p className="font-body text-sm text-muted-mauve">
             Luna is gathering your cycle details…
@@ -670,7 +689,8 @@ export function PeriodTrackerPage() {
 
   if (loadFailed && !profile) {
     return (
-      <div className="min-h-dvh bg-petal-white px-4 pt-28">
+      <div className="cycle-theme relative isolate min-h-dvh px-4 pt-28">
+        <CycleBackdrop />
         <div className="mx-auto max-w-lg">
           <GlassCard padding="p-5">
             <div className="flex items-start gap-3">
@@ -702,13 +722,16 @@ export function PeriodTrackerPage() {
     );
   }
 
-  if (editingProfile || !profile) {
+  if (editingProfile) {
     return (
       <CycleQuestionnaire
         profile={profile}
         latestCycle={lastCycle}
         onSave={handleQuestionnaireSave}
-        onCancel={profile ? () => setEditingProfile(false) : undefined}
+        onCancel={() => {
+          setEditingProfile(false);
+          if (location.state?.dashboardAction) navigate(location.pathname, { replace: true, state: null });
+        }}
       />
     );
   }
@@ -724,16 +747,32 @@ export function PeriodTrackerPage() {
   const currentNotifications = data.notifications.slice(0, 6);
 
   return (
-    <div className="min-h-dvh bg-petal-white">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-10 pt-20 sm:px-6">
+    <div className="cycle-theme cycle-dashboard relative isolate min-h-dvh">
+      <CycleBackdrop />
+      <div className="cycle-grid">
+        <div className="cycle-wide flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-dark-peony sm:text-3xl">
+            Period tracker
+          </h1>
+          <GlassButton
+            variant="primary"
+            size="md"
+            onClick={() => openLogSheet()}
+            leftIcon={<Plus size={18} />}
+            isLoading={saving}
+          >
+            Log a period
+          </GlassButton>
+        </div>
         <motion.div
+          className="cycle-summary"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
         >
           <GlassCard padding="p-5" className="relative overflow-hidden">
             <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full gradient-blush opacity-20 blur-2xl" />
 
-            <div className="relative z-10 flex items-start gap-3 sm:gap-4">
+            <div className="cycle-summary-content relative z-10 flex items-start gap-3 sm:gap-4">
               <LunaMascot
                 expression={phase === 'menstruation' ? 'encourage' : 'idle'}
                 size={76}
@@ -772,7 +811,7 @@ export function PeriodTrackerPage() {
                       className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 py-2 font-body text-sm font-semibold text-deep-rose hover:bg-petal-blush/50"
                     >
                       <Pencil size={15} />
-                      Update answers
+                      {profile ? 'Update answers' : 'Set up my cycle'}
                     </button>
                   </div>
                 </div>
@@ -782,7 +821,7 @@ export function PeriodTrackerPage() {
                     'Add a few cycle dates to see a gentle estimate.'}
                 </p>
 
-                <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="cycle-metrics mb-4 grid gap-2">
                   {[
                     {
                       label: 'Cycle day',
@@ -861,52 +900,99 @@ export function PeriodTrackerPage() {
           </GlassCard>
         </motion.div>
 
-        {loadError ? (
-          <p
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-body text-xs text-red-800"
+        <div className="cycle-side">
+          <div className="grid grid-cols-2 gap-3">
+            <GlassCard padding="p-4" className="text-center">
+              <CalendarDays
+                size={18}
+                className="mx-auto mb-2 text-vivid-peony"
+              />
+              <p className="font-heading text-base font-bold text-dark-peony">
+              {profile || cycles.length ? `${averagePeriod} days` : '—'}
+              </p>
+              <p className="font-body text-[10px] text-muted-mauve">
+                Usual period length
+              </p>
+            </GlassCard>
+
+            <GlassCard padding="p-4" className="text-center">
+              <Droplets
+                size={18}
+                className="mx-auto mb-2 text-vivid-peony"
+              />
+              <p className="font-heading text-base font-bold text-dark-peony">
+                {cycles.length}
+              </p>
+              <p className="font-body text-[10px] text-muted-mauve">
+                Actual cycles logged
+              </p>
+            </GlassCard>
+          </div>
+          <GlassCard
+            padding="p-5 sm:p-6"
+            className="cycle-care"
           >
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-4">
+                <LunaMascot expression="encourage" size={68} />
+                <div>
+                  <div className="mb-1 flex items-center gap-2">
+                    <Heart size={18} className="text-vivid-peony" />
+                    <h3 className="font-heading text-lg font-bold text-dark-peony">
+                      A little care, one step at a time
+                    </h3>
+                  </div>
+                  <p className="font-body text-sm leading-relaxed text-muted-mauve">
+                    Explore gentle, illustrated ideas for cramps, back pain,
+                    low energy, bloating, and mood changes.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <GlassButton
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                  onClick={() =>
+                    navigate('/app/health/period/self-care', {
+                      state: { from: location.pathname },
+                    })
+                  }
+                  leftIcon={<Heart size={16} />}
+                >
+                  Open self-care guide
+                </GlassButton>
+
+                <GlassButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onClick={() =>
+                    navigate('/app/health/period/care', {
+                      state: { from: location.pathname },
+                    })
+                  }
+                  leftIcon={<ShieldCheck size={16} />}
+                >
+                  Period Care &amp; Precautions
+                </GlassButton>
+              </div>
+            </div>
+          </GlassCard>
+        </div>
+        {loadError ? (
+          <p role="alert" className="cycle-wide rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-body text-xs text-red-800">
             {loadError}
           </p>
         ) : null}
-
-        <div className="grid grid-cols-2 gap-3">
-          <GlassCard padding="p-4" className="text-center">
-            <CalendarDays
-              size={18}
-              className="mx-auto mb-2 text-vivid-peony"
-            />
-            <p className="font-heading text-base font-bold text-dark-peony">
-              {averagePeriod} days
-            </p>
-            <p className="font-body text-[10px] text-muted-mauve">
-              Usual period length
-            </p>
-          </GlassCard>
-
-          <GlassCard padding="p-4" className="text-center">
-            <Droplets
-              size={18}
-              className="mx-auto mb-2 text-vivid-peony"
-            />
-            <p className="font-heading text-base font-bold text-dark-peony">
-              {cycles.length}
-            </p>
-            <p className="font-body text-[10px] text-muted-mauve">
-              Actual cycles logged
-            </p>
-          </GlassCard>
-        </div>
-
         {timingInsight ? (
           <motion.div
+            className="cycle-wide"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <GlassCard
-              padding="p-4"
-              className="border border-petal-blush/60 bg-gradient-to-br from-white/70 to-petal-blush/35"
-            >
+            <GlassCard padding="p-4">
               <div className="flex items-start gap-3">
                 <LunaMascot expression="calm" size={48} />
                 <div className="min-w-0 flex-1">
@@ -947,58 +1033,6 @@ export function PeriodTrackerPage() {
           </motion.div>
         ) : null}
 
-        <GlassCard
-          padding="p-5 sm:p-6"
-          className="border-petal-blush/50 bg-gradient-to-br from-white/80 to-petal-blush/35"
-        >
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-4">
-              <LunaMascot expression="encourage" size={68} />
-              <div>
-                <div className="mb-1 flex items-center gap-2">
-                  <Heart size={18} className="text-vivid-peony" />
-                  <h3 className="font-heading text-lg font-bold text-dark-peony">
-                    A little care, one step at a time
-                  </h3>
-                </div>
-                <p className="font-body text-sm leading-relaxed text-muted-mauve">
-                  Explore gentle, illustrated ideas for cramps, back pain,
-                  low energy, bloating, and mood changes.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <GlassButton
-                variant="secondary"
-                size="md"
-                fullWidth
-                onClick={() =>
-                  navigate('/app/health/period/self-care', {
-                    state: { from: location.pathname },
-                  })
-                }
-                leftIcon={<Heart size={16} />}
-              >
-                Open self-care guide
-              </GlassButton>
-
-              <GlassButton
-                variant="primary"
-                size="md"
-                fullWidth
-                onClick={() =>
-                  navigate('/app/health/period/care', {
-                    state: { from: location.pathname },
-                  })
-                }
-                leftIcon={<ShieldCheck size={16} />}
-              >
-                Period Care &amp; Precautions
-              </GlassButton>
-            </div>
-          </div>
-        </GlassCard>
 
         <GlassCard padding="p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -1033,8 +1067,8 @@ export function PeriodTrackerPage() {
             <input
               aria-label="Enable in-app period reminders"
               type="checkbox"
-              checked={profile.period_reminders_enabled}
-              disabled={saving}
+              checked={profile?.period_reminders_enabled ?? false}
+              disabled={!profile || saving}
               onChange={event => {
                 void updateProfile({
                   period_reminders_enabled: event.target.checked,
@@ -1044,7 +1078,9 @@ export function PeriodTrackerPage() {
             />
           </label>
 
-          {user && !isGuest ? (
+          {!profile ? (
+            <p className="mt-3 font-body text-sm text-muted-mauve">Set up your cycle to enable reminders.</p>
+          ) : user && !isGuest ? (
             <div className="mt-3 rounded-xl border border-petal-blush/50 p-3">
               <div className="mb-2 flex items-start gap-2">
                 <BellRing
@@ -1220,18 +1256,16 @@ export function PeriodTrackerPage() {
           )}
         </GlassCard>
 
-        <div className="flex gap-3">
+        <div className="cycle-wide grid gap-3 sm:grid-cols-2">
           <GlassButton
             variant="primary"
             size="lg"
-            fullWidth
             onClick={() => openLogSheet()}
             leftIcon={<Plus size={18} />}
             isLoading={saving}
           >
             Log a period
           </GlassButton>
-
           <GlassButton
             variant="secondary"
             size="lg"
@@ -1247,13 +1281,13 @@ export function PeriodTrackerPage() {
         </div>
 
         {isGuest ? (
-          <p className="text-center font-body text-[10px] leading-relaxed text-muted-mauve">
+          <p className="cycle-wide rounded-xl bg-white/90 p-3 text-center font-body text-xs leading-relaxed text-muted-mauve">
             Guest cycle data is saved locally on this device. Sign in to sync
             across devices and enable scheduled push reminders.
           </p>
         ) : null}
 
-        <GlassCard padding="p-3">
+        <GlassCard padding="p-3" className="cycle-wide">
           <p className="text-center font-body text-[10px] leading-relaxed text-muted-mauve">
             Cycle tracking is for personal information only. Estimates are
             not a diagnosis or a contraceptive method. Talk to a healthcare
@@ -1271,7 +1305,7 @@ export function PeriodTrackerPage() {
         initialEndDate={editingCycle?.end_date}
         initialLog={editingLog}
         estimatedStartDate={prediction?.predicted_start}
-        remindersEnabled={profile.period_reminders_enabled}
+        remindersEnabled={profile?.period_reminders_enabled ?? false}
         reminderDescription={
           isGuest
             ? 'This reminder is stored on this device and appears in HERLIFE when you open the Period Tracker around the estimate. It cannot notify you while the app is closed.'

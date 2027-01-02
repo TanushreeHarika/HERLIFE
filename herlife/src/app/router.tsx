@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useMatch } from 'react-router-dom';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 import { lazy, Suspense } from 'react';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
@@ -44,8 +44,9 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function RequireOnboarding({ children }: { children: React.ReactNode }) {
   const onboarded = localStorage.getItem('herlife_onboarded') === 'true';
+  const periodRoute = useMatch('/app/health/period/*');
 
-  if (!onboarded) return <Navigate to="/onboarding" replace />;
+  if (!onboarded && !periodRoute) return <Navigate to="/onboarding" replace />;
 
   return <>{children}</>;
 }

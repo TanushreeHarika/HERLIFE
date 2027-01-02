@@ -151,7 +151,7 @@ export function PeriodCalendarPage() {
             prediction={prediction}
             onRecordPeriod={handleRecord}
             onEditPeriod={handleEdit}
-            onSetUpCycle={() => navigate('/app/health/period')}
+            onSetUpCycle={() => navigate('/app/health/period', { state: { dashboardAction: 'setup' } })}
           />
         )}
 
